@@ -20,6 +20,7 @@ const DEFAULT_CONFIG = {
 };
 
 let cachedBluetoothModule = null;
+let isDiscovering = false;
 
 const getBluetoothModule = () => {
   if (Platform.OS !== 'android') {
@@ -73,6 +74,28 @@ const PrinterService = {
 
   async clearSavedPrinter() {
     return this.saveConfig({ address: null, name: null });
+  },
+
+  async hasPermissions() {
+    if (Platform.OS !== 'android') return true;
+    try {
+      if (Platform.Version >= 31) {
+        const [connectOk, scanOk] = await Promise.all([
+          PermissionsAndroid.check(
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT
+          ),
+          PermissionsAndroid.check(
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN
+          ),
+        ]);
+        return connectOk && scanOk;
+      }
+      return await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+      );
+    } catch (e) {
+      return false;
+    }
   },
 
   async requestPermissions() {
@@ -152,17 +175,33 @@ const PrinterService = {
 
   async discoverDevices() {
     const bt = await this.ensureBluetoothReady();
-    const devices = await bt.startDiscovery();
-    return (devices || []).map(normalizeDevice);
+    isDiscovering = true;
+    try {
+      const devices = await bt.startDiscovery();
+      return (devices || []).map(normalizeDevice);
+    } finally {
+      isDiscovering = false;
+    }
   },
 
   async cancelDiscovery() {
+    if (!isDiscovering) return;
     const bt = getBluetoothModule();
-    if (!bt) return;
+    if (!bt) {
+      isDiscovering = false;
+      return;
+    }
+    const permitted = await this.hasPermissions();
+    if (!permitted) {
+      isDiscovering = false;
+      return;
+    }
     try {
       await bt.cancelDiscovery();
     } catch (e) {
       // Ignorar si no había escaneo activo
+    } finally {
+      isDiscovering = false;
     }
   },
 

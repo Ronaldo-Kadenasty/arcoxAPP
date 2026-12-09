@@ -345,11 +345,13 @@ const AccountScreen = ({ navigation }) => {
         />
       </View>
 
-      <PrinterManagerModal
-        visible={showPrinterModal}
-        onClose={() => setShowPrinterModal(false)}
-        onConfigUpdated={setPrinterConfig}
-      />
+      {showPrinterModal ? (
+        <PrinterManagerModal
+          visible={showPrinterModal}
+          onClose={() => setShowPrinterModal(false)}
+          onConfigUpdated={setPrinterConfig}
+        />
+      ) : null}
     </ScrollView>
   );
 };

@@ -3,6 +3,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   TouchableOpacity,
   Alert,
@@ -40,6 +41,11 @@ const Signin = ({ navigation }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.card}>
+        <Image
+          source={require('../assets/Logo1.jpg')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
         <Text style={styles.header}>Arcox Ventas</Text>
         <Text style={styles.subtitle}>Inicia sesión con tu cuenta de vendedor</Text>
         <AppInput
@@ -95,6 +101,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
+  },
+  logo: {
+    width: 120,
+    height: 120,
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   header: {
     fontSize: 30,

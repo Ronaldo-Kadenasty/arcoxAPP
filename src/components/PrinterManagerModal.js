@@ -50,11 +50,17 @@ const PrinterManagerModal = ({ visible, onClose, onConfigUpdated }) => {
   useEffect(() => {
     if (visible) {
       refreshState();
-    } else {
+    } else if (discovering) {
       PrinterService.cancelDiscovery();
       setDiscovering(false);
     }
   }, [visible]);
+
+  useEffect(() => {
+    return () => {
+      PrinterService.cancelDiscovery();
+    };
+  }, []);
 
   const loadBondedDevices = async () => {
     setLoadingBonded(true);

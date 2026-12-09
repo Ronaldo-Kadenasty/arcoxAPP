@@ -288,10 +288,12 @@ const AdminReports = () => {
         />
       </View>
 
-      <PrinterManagerModal
-        visible={showPrinterModal}
-        onClose={() => setShowPrinterModal(false)}
-      />
+      {showPrinterModal ? (
+        <PrinterManagerModal
+          visible={showPrinterModal}
+          onClose={() => setShowPrinterModal(false)}
+        />
+      ) : null}
     </ScrollView>
   );
 };

@@ -431,19 +431,23 @@ const CartScreen = () => {
         onClientsSynced={setClients}
       />
 
-      <ClientQrScannerModal
-        visible={showQrScanner}
-        token={state.token}
-        onClose={() => setShowQrScanner(false)}
-        onSelectClient={setSelectedClient}
-        onClientsSynced={setClients}
-        onFallbackToSearch={() => setShowClientPicker(true)}
-      />
+      {showQrScanner ? (
+        <ClientQrScannerModal
+          visible={showQrScanner}
+          token={state.token}
+          onClose={() => setShowQrScanner(false)}
+          onSelectClient={setSelectedClient}
+          onClientsSynced={setClients}
+          onFallbackToSearch={() => setShowClientPicker(true)}
+        />
+      ) : null}
 
-      <PrinterManagerModal
-        visible={showPrinterModal}
-        onClose={() => setShowPrinterModal(false)}
-      />
+      {showPrinterModal ? (
+        <PrinterManagerModal
+          visible={showPrinterModal}
+          onClose={() => setShowPrinterModal(false)}
+        />
+      ) : null}
     </View>
   );
 };
