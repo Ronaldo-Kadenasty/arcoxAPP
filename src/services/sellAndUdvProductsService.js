@@ -13,6 +13,7 @@ const sellAndUdvProductsService = async (products, sellerId, udvId, cashr, chang
 
   } catch (error) {
     console.error(error);
+    throw error;
   }
 };
 

@@ -1,39 +1,24 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, ScrollView, Image, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
-import * as SQLite from 'expo-sqlite';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Context as AuthContext } from '../context/AuthContext';
 import CachedImage from 'react-native-expo-cached-image';
 import NetInfo from '@react-native-community/netinfo';
 import api, { authHeaders, getAssetUrl } from '../services/api';
-
-const db = SQLite.openDatabase('arcox.db');
+import { getCategories, replaceCategories } from '../db/database';
 
 const CategoriesScreen = () => {
   const { state } = useContext(AuthContext);
   const [categories, setCategories] = useState([]);
   const navigation = useNavigation();
 
-  const loadCategories = () => {
-    db.transaction(
-      (tx) => {
-        tx.executeSql(
-          'SELECT * FROM categories',
-          [],
-          (_, { rows: { _array } }) => {
-            setCategories(_array);
-            console.log('categorías cargadas');
-          },
-          (tx, error) => {
-            console.error('Error al cargar categorías desde la base de datos', error);
-            return true;
-          }
-        );
-      },
-      (error) => {
-        console.error('Error en la transacción de la base de datos', error);
-      }
-    );
+  const loadCategories = async () => {
+    try {
+      const localCategories = await getCategories();
+      setCategories(localCategories);
+    } catch (error) {
+      console.error('Error al cargar categorías desde la base de datos', error);
+    }
   };
 
   const fetchCategories = async () => {
@@ -41,23 +26,9 @@ const CategoriesScreen = () => {
       const response = await api.get('/categories', {
         headers: authHeaders(state.token),
       });
-      setCategories(response.data.data);
-
-      db.transaction(
-        (tx) => {
-          tx.executeSql('DELETE FROM categories', []);
-          response.data.data.forEach((category) => {
-            tx.executeSql('INSERT INTO categories (id, name, image) VALUES (?, ?, ?)', [
-              category.id,
-              category.name,
-              category.image,
-            ]);
-          });
-        },
-        (error) => {
-          console.error('Error al guardar categorías en la base de datos', error);
-        }
-      );
+      const fetchedCategories = response.data.data || [];
+      setCategories(fetchedCategories);
+      await replaceCategories(fetchedCategories);
     } catch (error) {
       console.error('Error al obtener categorías de la API', error);
       Alert.alert('Error', 'No se pudieron obtener las categorías. Verifique su conexión a Internet.');

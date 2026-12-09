@@ -3,16 +3,19 @@ import { View, TextInput, Text, FlatList, StyleSheet, TouchableOpacity, Alert, I
 import { useFocusEffect } from '@react-navigation/native';
 import { Button, Icon, Card } from 'react-native-elements';
 import { Context as AuthContext } from '../context/AuthContext';
-import * as SQLite from 'expo-sqlite';
-import { processSales } from '../services/sellerService'
+import { processSales } from '../services/sellerService';
 import { captureRef, ViewShot } from 'react-native-view-shot';
 import * as MediaLibrary from 'expo-media-library';
 import { ProductsContext } from '../context/ProductsContext';
 import { updateUdvProductsService } from '../services/updateUdvProductsService';
 import { Linking, AppState } from 'react-native';
 import TicketService from '../services/ticketService';
-
-const db = SQLite.openDatabase('arcox.db');
+import {
+  getAllProducts,
+  getAllSalesParsed,
+  getPendingSalesRaw,
+  getPendingSalesCount,
+} from '../db/database';
 
 const AccountScreen = ({ navigation }) => {
   const { state, signout } = useContext(AuthContext);
@@ -46,14 +49,13 @@ const AccountScreen = ({ navigation }) => {
     }, [])
   );
 
-  const loadProducts = () => {
-    db.transaction((tx) => {
-      tx.executeSql(
-        'SELECT * FROM products',
-        [],
-        (_, { rows: { _array } }) => setProducts(_array)
-      );
-    });
+  const loadProducts = async () => {
+    try {
+      const items = await getAllProducts();
+      setProducts(items);
+    } catch (error) {
+      console.error('Error loading products:', error);
+    }
   };
 
   const printToImage = async (image) => {
@@ -129,34 +131,52 @@ const AccountScreen = ({ navigation }) => {
   };
 
   const handleSell = async () => {
-    if (expensesValue != '') {
-      const response = await processSales(state.token).then((res) => {
+    if (expensesValue === '') {
+      Alert.alert('Gastos requeridos', 'Ingrese sus gastos antes de cerrar el día.');
+      return;
+    }
 
-        alert(`Día Cerrado`);
-      });
+    try {
+      const result = await processSales(state.token);
 
-      //console.log(udvResponse)
-      //await printToImage(textRef);
+      if (result.failed > 0 && result.synced === 0) {
+        Alert.alert(
+          'Error de sincronización',
+          `No se pudieron enviar las ventas (${result.failed} pendientes). Verifica tu conexión a Internet e intenta nuevamente.`
+        );
+        await fetchSalesCount();
+        await fetchSales();
+        await fetchSalesFull();
+        return;
+      }
+
+      if (result.failed > 0) {
+        Alert.alert(
+          'Sincronización parcial',
+          `Se enviaron ${result.synced} de ${result.total} ventas. ${result.failed} quedaron pendientes por error de conexión.`
+        );
+      } else {
+        Alert.alert(
+          'Día Cerrado',
+          result.total > 0
+            ? `Se sincronizaron ${result.synced} ventas correctamente.`
+            : 'No había ventas pendientes por enviar.'
+        );
+      }
+
       await handlePrintCorte();
 
-      fetchSalesCount();
-      fetchSales();
-      fetchSalesFull();
+      await fetchSalesCount();
+      await fetchSales();
+      await fetchSalesFull();
       setExpensesValue('');
 
       await handleRestock();
-
-      // await updateUdvProductsService(state.udvId, products, state.token);
-      //clearCart();
-
+    } catch (error) {
+      console.error('Error closing day:', error);
+      Alert.alert('Error', 'Ocurrió un error al cerrar el día. Intenta nuevamente.');
     }
-    else {
-      alert(`Ingrese sus gastos `);
-      return;
-
-    }
-
-  }
+  };
 
   const handlePrintResurtido = () => {
     const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
@@ -192,81 +212,25 @@ const AccountScreen = ({ navigation }) => {
   }
   const fetchSalesFull = async () => {
     try {
-      await new Promise((resolve, reject) => {
-        db.transaction((tx) => {
-          tx.executeSql(
-            'SELECT * FROM sales ',//WHERE status = 0',
-            [],
-            (_, { rows }) => {
-              const parsedSales = rows._array
-                .filter(row => typeof row.data === 'string')
-                .map(row => {
-                  try {
-                    // console.log( JSON.parse(row.data))
-                    const parsed = JSON.parse(row.data);
-                    return {
-                      ...parsed,
-                      id: row.id,
-                      status: row.status
-                    };
-                  } catch (e) {
-                    console.error(`Error parsing JSON from row id ${row.id}:`, e);
-                    return null;
-                  }
-                })
-                .filter(item => item !== null);
-             // console.log(parsedSales)
-              setCartItems2(parsedSales);
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-            }
-          );
-        });
-      });
+      const parsedSales = await getAllSalesParsed();
+      setCartItems2(parsedSales);
     } catch (error) {
       console.error('Error processing sales:', error);
     }
   };
   const fetchSales = async () => {
     try {
-      await new Promise((resolve, reject) => {
-        db.transaction((tx) => {
-          tx.executeSql(
-            'SELECT * FROM sales WHERE status = 0',
-            [],
-            async (_, { rows }) => {
-              const sales = rows._array;
-
-              setCartItems(sales);
-
-
-
-              resolve(); // Resolve the Promise after processing all sales
-            },
-            (_, error) => {
-              reject(error);
-            }
-          );
-        });
-      });
-
+      const sales = await getPendingSalesRaw();
+      setCartItems(sales);
     } catch (error) {
       console.error('Error processing sales:', error);
     }
-
   };
 
-  const fetchSalesCount = () => {
+  const fetchSalesCount = async () => {
     try {
-      db.transaction((tx) => {
-        tx.executeSql('SELECT COUNT(*) AS count FROM sales WHERE status = 0', [], (_, { rows }) => {
-          const { count } = rows.item(0);
-         // console.log(count);
-          setSalesCount(count);
-        });
-      });
+      const count = await getPendingSalesCount();
+      setSalesCount(count);
     } catch (error) {
       console.error('Error fetching sales count:', error);
     }

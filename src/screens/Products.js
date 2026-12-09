@@ -1,46 +1,38 @@
 import React, { useContext, useEffect, useState, useMemo } from 'react';
-import { Text, View,  StyleSheet, TouchableOpacity, TextInput, FlatList, Alert } from 'react-native';
-import * as SQLite from 'expo-sqlite';
+import { Text, View, StyleSheet, TouchableOpacity, TextInput, FlatList, Alert } from 'react-native';
 import { CartContext } from '../context/CartContext';
 import { AntDesign } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
-import * as FileSystem from 'expo-file-system';
 import { getAssetUrl } from '../services/api';
-
-const db = SQLite.openDatabase('arcox.db');
+import { getProductsInStock } from '../db/database';
+import { getCachedImage } from './utils/imageCache';
 
 // ✅ ProductItem actualizado con soporte offline
 const ProductItem = React.memo(({ item, onAddToCart, onRemoveFromCart, onQuantityChange, getQuantityInCart }) => {
   const [imageUri, setImageUri] = useState(null);
 
   useEffect(() => {
-    const loadImage = async () => {
-      try {
-        const dir = FileSystem.documentDirectory + 'images_products/';
-        await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+    let isMounted = true;
 
-        const localPath = FileSystem.documentDirectory + `${item.image}`;
-        const fileInfo = await FileSystem.getInfoAsync(localPath);
-        console.log(item.image);
-        if (fileInfo.exists) {
-          // 📦 Usa la versión local si ya está descargada
-          setImageUri(localPath);
-          console.log(' cargando imagen local:');
-        } else {
-          // 🌐 Descarga y guarda copia local
-          const remoteUri = getAssetUrl(item.image);
-          if (!remoteUri) return;
-          
-          const download = await FileSystem.downloadAsync(remoteUri, localPath);
-          setImageUri(download.uri);
-        }
-      } catch (error) {
-        console.log('⚠️ Error cargando imagen local:', error);
+    const loadImage = async () => {
+      const remoteUri = getAssetUrl(item.image);
+      if (!remoteUri) {
+        if (isMounted) setImageUri(null);
+        return;
+      }
+
+      const cachedUri = await getCachedImage(remoteUri, item.image);
+      if (isMounted) {
+        setImageUri(cachedUri);
       }
     };
 
     loadImage();
+
+    return () => {
+      isMounted = false;
+    };
   }, [item.image]);
 
   return (
@@ -87,47 +79,33 @@ const ProductItem = React.memo(({ item, onAddToCart, onRemoveFromCart, onQuantit
   );
 });
 
-const ProductListScreen = ({ route }) => {
+const ProductListScreen = ({ route, navigation }) => {
   const [products, setProducts] = useState([]);
   const { cartItems, addToCart, removeFromCart, addOneToCart } = useContext(CartContext);
   const [searchText, setSearchText] = useState('');
 
   const loadProducts = async () => {
     try {
-      db.transaction((tx) => {
-        const query = route.params?.category
-          ? 'SELECT * FROM products WHERE category_name = ? AND stock > 0'
-          : 'SELECT * FROM products WHERE stock > 0';
-        const params = route.params?.category ? [route.params.category] : [];
-        tx.executeSql(
-          query,
-          params,
-          (_, { rows: { _array } }) => setProducts(_array),
-          (_, error) => {
-            console.error('Error loading products', error);
-            Alert.alert('Error', 'No se pudieron cargar los productos.');
-          }
-        );
-      });
+      const loadedProducts = await getProductsInStock(route.params?.category);
+      setProducts(loadedProducts);
     } catch (error) {
-      console.error('Unexpected error loading products', error);
-      Alert.alert('Error', 'Ocurrió un error inesperado al cargar los productos.');
+      console.error('Error loading products', error);
+      Alert.alert('Error', 'No se pudieron cargar los productos.');
     }
   };
 
   useEffect(() => {
     loadProducts();
-  }, [route.params]);
+  }, [route.params?.category]);
 
   useFocusEffect(
     React.useCallback(() => {
       loadProducts();
-    }, [route.params])
+    }, [route.params?.category])
   );
 
   const handleResetCategory = () => {
-    setProducts([]);
-    route.params = undefined;
+    navigation.setParams({ category: undefined });
   };
 
   const handleAddToCart = (product) => {

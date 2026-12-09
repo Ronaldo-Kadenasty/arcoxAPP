@@ -1,127 +1,35 @@
 import createDataContext from './createDataContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SQLite from 'expo-sqlite';
 import api, { authHeaders } from '../services/api';
+import {
+  replaceProducts,
+  replaceCategories,
+  replaceClients,
+} from '../db/database';
 
-const db = SQLite.openDatabase('arcox.db');
+const SESSION_KEYS = [
+  'token',
+  'timestamp',
+  'sellerId',
+  'name',
+  'udvId',
+  'maxDiscount',
+  'email',
+];
 
-function saveDataToDatabase(data) {
-  db.transaction((tx) => {
-    tx.executeSql(
-      'DROP TABLE IF EXISTS products',
-      [],
-      () => {
-        console.log('Table dropped successfully');
-      },
-      (_, error) => {
-        console.log('Error dropping table', error);
-      }
-    );
-    tx.executeSql(
-      'CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, name TEXT, description TEXT, stock INTEGER, barcode TEXT, price REAL, image TEXT, category_id INTEGER, category_name TEXT)',
-      [],
-      () => {
-        data.forEach((product) => {
-          tx.executeSql(
-            'INSERT INTO products (id, name, description, stock, barcode, price, image, category_id, category_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [product.old_product_id, product.name, product.description, product.stock, product.barcode, product.price, product.image, product.category_id, product.category.name],
-            (_, { rowsAffected, insertId }) => {
-               console.log(`Inserted ${rowsAffected} rows with id: ${insertId}`);
-            },
-            (_, error) => {
-              console.log('Error inserting product', error);
-            }
-          );
-        });
-      },
-      (_, error) => {
-        console.log('Error creating table', error);
-      }
-    );
-  });
-}
-
-function saveDataToDatabaseCat(data) {
-  db.transaction((tx) => {
-    tx.executeSql(
-      'DROP TABLE IF EXISTS categories',
-      [],
-      () => {
-        console.log('Table dropped successfully');
-      },
-      (_, error) => {
-        console.log('Error dropping table', error);
-      }
-    );
-    tx.executeSql(
-      'CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, description TEXT, image TEXT)',
-      [],
-      () => {
-        data.forEach((product) => {
-          tx.executeSql(
-            'INSERT INTO categories (name, description, image) VALUES (?, ?, ?)',
-            [product.name, product.description, product.image],
-            (_, { rowsAffected, insertId }) => {
-              // console.log(`Inserted Cat ${rowsAffected} rows with id: ${insertId}`);
-            },
-            (_, error) => {
-              console.log('Error inserting product', error);
-            }
-          );
-        });
-      },
-      (_, error) => {
-        console.log('Error creating table', error);
-      }
-    );
-  });
-}
-
-function saveDataToDatabaseCli(data) {
-  db.transaction((tx) => {
-    tx.executeSql(
-      'DROP TABLE IF EXISTS clients',
-      [],
-      () => {
-        console.log('Table dropped successfully');
-      },
-      (_, error) => {
-        console.log('Error dropping table', error);
-      }
-    );
-    tx.executeSql(
-      'CREATE TABLE IF NOT EXISTS clients (id INTEGER PRIMARY KEY, name TEXT, address TEXT, phone TEXT)',
-      [],
-      () => {
-        data.forEach((product) => {
-          tx.executeSql(
-            'INSERT INTO clients (id, name, address, phone) VALUES (?, ?, ?, ?)',
-            [product.id, product.name, product.address, product.phone],
-            (_, { rowsAffected, insertId }) => {
-              // console.log(`Inserted Cli ${rowsAffected} rows with id: ${insertId}`);
-            },
-            (_, error) => {
-              console.log('Error inserting product', error);
-            }
-          );
-        });
-      },
-      (_, error) => {
-        console.log('Error creating table', error);
-      }
-    );
-  });
-}
+const clearSessionStorage = async () => {
+  await AsyncStorage.multiRemove(SESSION_KEYS);
+};
 
 const fetchCategories = async (token) => {
   try {
     const response = await api.get('/categories', {
       headers: authHeaders(token),
     });
-    saveDataToDatabaseCat(response.data.data);
+    await replaceCategories(response.data.data || []);
   } catch (error) {
     console.error(error);
-    throw error; // Propagar el error para manejo posterior
+    throw error;
   }
 };
 
@@ -130,26 +38,37 @@ const fetchClients = async (token) => {
     const response = await api.get('/clients', {
       headers: authHeaders(token),
     });
-    saveDataToDatabaseCli(response.data.data);
+    await replaceClients(response.data.data || []);
   } catch (error) {
     console.error(error);
-    throw error; // Propagar el error para manejo posterior
+    throw error;
   }
 };
 
 const authReducer = (state, action) => {
   switch (action.type) {
     case 'signout':
-      return { token: null, email: '', isLoading: false };
+      return {
+        token: null,
+        email: '',
+        name: '',
+        sellerId: null,
+        udvId: null,
+        maxDiscount: null,
+        errorMessage: '',
+        isLoading: false,
+      };
     case 'signin':
     case 'signup':
       return {
+        ...state,
         name: action.payload.name,
         sellerId: action.payload.sellerId,
         udvId: action.payload.udvId,
         token: action.payload.token,
         maxDiscount: action.payload.maxDiscount,
         email: action.payload.email,
+        errorMessage: '',
         isLoading: false,
       };
     case 'restore_token':
@@ -157,6 +76,12 @@ const authReducer = (state, action) => {
         ...state,
         token: action.payload.token,
         timestamp: action.payload.timestamp,
+        name: action.payload.name,
+        email: action.payload.email,
+        sellerId: action.payload.sellerId,
+        udvId: action.payload.udvId,
+        maxDiscount: action.payload.maxDiscount,
+        errorMessage: '',
         isLoading: false,
       };
     case 'set_loading':
@@ -168,87 +93,97 @@ const authReducer = (state, action) => {
   }
 };
 
-const signup = dispatch => {
+const signup = (dispatch) => {
   return ({ email, password }) => {
     console.log('Signup');
   };
 };
 
-const signin = dispatch => {
+const signin = (dispatch) => {
   return async ({ email, password }) => {
     try {
       const response = await api.post('/login', { email, password });
       const token = response.data.data.token;
+      const seller = response.data.data.seller;
       const timestamp = new Date().getTime();
-      
-      if (token) {
-        await AsyncStorage.setItem('token', token);
-        await AsyncStorage.setItem('timestamp', JSON.stringify(timestamp));
-        await AsyncStorage.setItem('sellerId', response.data.data.seller.id+"");
-        await AsyncStorage.setItem('name',  response.data.data.seller.name);
-        await AsyncStorage.setItem('udvId', response.data.data.seller.udv.id+"");
-        await AsyncStorage.setItem('maxDiscount', response.data.data.seller.udv.max_discount_for_products+'');
-       
-        await AsyncStorage.setItem('email', email);
 
-        saveDataToDatabase(response.data.data.seller.udv.products);
+      if (token && seller) {
+        await AsyncStorage.multiSet([
+          ['token', token],
+          ['timestamp', JSON.stringify(timestamp)],
+          ['sellerId', String(seller.id)],
+          ['name', seller.name ?? ''],
+          ['udvId', String(seller.udv.id)],
+          ['maxDiscount', String(seller.udv.max_discount_for_products)],
+          ['email', email ?? ''],
+        ]);
+
+        await replaceProducts(seller.udv.products || []);
 
         dispatch({
           type: 'signin',
           payload: {
-            name: response.data.data.seller.name,
-            sellerId: response.data.data.seller.id,
-            udvId: response.data.data.seller.udv.id,
-            token: response.data.data.token,
-            maxDiscount: response.data.data.seller.udv.max_discount_for_products,
+            name: seller.name,
+            sellerId: seller.id,
+            udvId: seller.udv.id,
+            token,
+            maxDiscount: seller.udv.max_discount_for_products,
             email,
           },
         });
 
-        await fetchCategories(response.data.data.token);
-        await fetchClients(response.data.data.token);
+        await fetchCategories(token);
+        await fetchClients(token);
       } else {
-        console.error("Received undefined token from the server.");
+        console.error('Received undefined token from the server.');
       }
     } catch (error) {
       let errorMessage = 'Error al iniciar sesión. Verifica tus credenciales.';
       if (error.response && error.response.status === 404) {
-        errorMessage = 'Usuario no encontrado. Verifica tu correo electrónico y contraseña.';
+        errorMessage =
+          'Usuario no encontrado. Verifica tu correo electrónico y contraseña.';
       }
       dispatch({ type: 'add_error', payload: errorMessage });
-      throw error; // Re-throw the error to handle it in the component
+      throw error;
     }
   };
 };
 
-const signout = dispatch => {
+const signout = (dispatch) => {
   return async () => {
-    await AsyncStorage.removeItem('token');
-    await AsyncStorage.removeItem('timestamp');
-    await AsyncStorage.removeItem('sellerId');
-    await AsyncStorage.removeItem('name');
-    await AsyncStorage.removeItem('udvId');
-    await AsyncStorage.removeItem('maxDiscount');
-    await AsyncStorage.removeItem('email');
+    await clearSessionStorage();
     dispatch({ type: 'signout' });
   };
 };
 
-const tryLocalSignin = dispatch => async () => {
+const tryLocalSignin = (dispatch) => async () => {
   dispatch({ type: 'set_loading', payload: true });
 
   try {
-    const token = await AsyncStorage.getItem('token');
-    const timestamp = await AsyncStorage.getItem('timestamp');
+    const entries = await AsyncStorage.multiGet(SESSION_KEYS);
+    const stored = Object.fromEntries(entries);
+    const { token, timestamp, name, email, sellerId, udvId, maxDiscount } =
+      stored;
     const currentTime = new Date().getTime();
 
     if (token && timestamp) {
-      const tokenAge = (currentTime - JSON.parse(timestamp)) / 1000 / 60 / 60;
+      const parsedTimestamp = JSON.parse(timestamp);
+      const tokenAge = (currentTime - parsedTimestamp) / 1000 / 60 / 60;
       if (tokenAge < 12) {
-        dispatch({ type: 'restore_token', payload: { token, timestamp: JSON.parse(timestamp) } });
+        dispatch({
+          type: 'restore_token',
+          payload: {
+            token,
+            timestamp: parsedTimestamp,
+            name: name || '',
+            email: email || '',
+            sellerId: sellerId ? Number(sellerId) : null,
+            udvId: udvId ? Number(udvId) : null,
+            maxDiscount: maxDiscount ? Number(maxDiscount) : 0,
+          },
+        });
       } else {
-        await AsyncStorage.removeItem('token');
-        await AsyncStorage.removeItem('timestamp');
+        await clearSessionStorage();
         dispatch({ type: 'set_loading', payload: false });
       }
     } else {
@@ -263,5 +198,14 @@ const tryLocalSignin = dispatch => async () => {
 export const { Provider, Context } = createDataContext(
   authReducer,
   { signin, signout, signup, tryLocalSignin },
-  { token: null, email: '', errorMessage: '', isLoading: true }
+  {
+    token: null,
+    email: '',
+    name: '',
+    sellerId: null,
+    udvId: null,
+    maxDiscount: null,
+    errorMessage: '',
+    isLoading: true,
+  }
 );

@@ -2,13 +2,15 @@ import React, { useState, useEffect, useContext } from 'react';
 import { View, TextInput, Text, StyleSheet, Alert, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Button, Icon, Card } from 'react-native-elements';
-import * as SQLite from 'expo-sqlite';
 import TicketService from '../services/ticketService';
 import { Context as AuthContext } from '../context/AuthContext';
 import { ProductsContext } from '../context/ProductsContext';
-import { deleteAllRecords } from '../services/sellerService'
-
-const db = SQLite.openDatabase('arcox.db');
+import { deleteAllRecords } from '../services/sellerService';
+import {
+  getAllSalesParsed,
+  getActiveSalesRaw,
+  getAllSalesCount,
+} from '../db/database';
 
 const AdminReports = () => {
   const { state,signout } = useContext(AuthContext);
@@ -93,47 +95,19 @@ const AdminReports = () => {
     }
   };
   const signoutFunc = async () => {
-    //console.log(state)
-   
-      deleteAllRecords()
+    try {
+      await deleteAllRecords();
       clearSoldProducts();
-      signout()
-      
-    
-  }
+      await signout();
+    } catch (error) {
+      console.error('Error signing out:', error);
+      Alert.alert('Error', 'No se pudo cerrar la sesión correctamente.');
+    }
+  };
   const fetchSalesFull = async () => {
     try {
-      await new Promise((resolve, reject) => {
-        db.transaction((tx) => {
-          tx.executeSql(
-            'SELECT * FROM sales ',
-            [],
-            (_, { rows }) => {
-              const parsedSales = rows._array
-                .filter(row => typeof row.data === 'string')
-                .map(row => {
-                  try {
-                    const parsed = JSON.parse(row.data);
-                    return {
-                      ...parsed,
-                      id: row.id,
-                      status: row.status
-                    };
-                  } catch (e) {
-                    console.error(`Error parsing JSON from row id ${row.id}:`, e);
-                    return null;
-                  }
-                })
-                .filter(item => item !== null);
-              setCartItems2(parsedSales);
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-            }
-          );
-        });
-      });
+      const parsedSales = await getAllSalesParsed();
+      setCartItems2(parsedSales);
     } catch (error) {
       console.error('Error processing sales:', error);
     }
@@ -141,35 +115,17 @@ const AdminReports = () => {
 
   const fetchSales = async () => {
     try {
-      await new Promise((resolve, reject) => {
-        db.transaction((tx) => {
-          tx.executeSql(
-            'SELECT * FROM sales WHERE status in (0,1)   ',
-            [],
-            async (_, { rows }) => {
-              const sales = rows._array;
-              setCartItems(sales);
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-            }
-          );
-        });
-      });
+      const sales = await getActiveSalesRaw();
+      setCartItems(sales);
     } catch (error) {
       console.error('Error processing sales:', error);
     }
   };
 
-  const fetchSalesCount = () => {
+  const fetchSalesCount = async () => {
     try {
-      db.transaction((tx) => {
-        tx.executeSql('SELECT COUNT(*) AS count FROM sales ', [], (_, { rows }) => {
-          const { count } = rows.item(0);
-          setSalesCount(count);
-        });
-      });
+      const count = await getAllSalesCount();
+      setSalesCount(count);
     } catch (error) {
       console.error('Error fetching sales count:', error);
     }

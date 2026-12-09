@@ -1,24 +1,32 @@
 import * as FileSystem from 'expo-file-system';
 
-export const getCachedImage = async (imageUrl, imageName) => {
-  try {
-    const dir = FileSystem.documentDirectory + 'product_images/';
-    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+const CACHE_DIR = `${FileSystem.documentDirectory}product_images/`;
 
-    const localPath = dir + imageName;
+const buildSafeFileName = (imageKey) =>
+  String(imageKey).replace(/[^a-zA-Z0-9._-]/g, '_');
+
+export const getCachedImage = async (imageUrl, imageKey) => {
+  if (!imageUrl || !imageKey) {
+    return null;
+  }
+
+  try {
+    await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true });
+
+    const localPath = CACHE_DIR + buildSafeFileName(imageKey);
     const fileInfo = await FileSystem.getInfoAsync(localPath);
 
-    // Si ya existe localmente, la devolvemos
     if (fileInfo.exists) {
       return localPath;
     }
 
-    // Si no existe, la descargamos y guardamos
-    const downloadResumable = await FileSystem.downloadAsync(imageUrl, localPath);
+    const downloadResumable = await FileSystem.downloadAsync(
+      imageUrl,
+      localPath
+    );
     return downloadResumable.uri;
-
   } catch (error) {
-    console.error('Error caching image:', error);
+    console.log('Error caching image:', error);
     return null;
   }
 };

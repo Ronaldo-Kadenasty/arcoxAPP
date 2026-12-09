@@ -4,12 +4,12 @@ import { CartContext } from '../context/CartContext';
 import { ProductsContext } from '../context/ProductsContext';
 import { Context as AuthContext } from '../context/AuthContext';
 import sellAndUdvProductsService from '../services/sellAndUdvProductsService';
-import * as SQLite from 'expo-sqlite';
 import { captureRef, ViewShot } from 'react-native-view-shot';
 import * as MediaLibrary from 'expo-media-library';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TicketService from '../services/ticketService';
 import { Linking, AppState } from 'react-native';
+import { getClients } from '../db/database';
 
 const CartScreen = () => {
   const { cartItems, removeFromCart, clearCart, removeFromCartItem, updateCartItemDiscount } = useContext(CartContext);
@@ -25,7 +25,6 @@ const CartScreen = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [discount, setDiscount] = useState(0);
   const [change, setChange] = useState('');
-  const db = SQLite.openDatabase('arcox.db');
   const textRef = useRef();
   const [capturedImage, setCapturedImage] = useState(null);
   const [maxDiscount, setMaxDiscount] = useState('');
@@ -65,18 +64,14 @@ const CartScreen = () => {
     setSelectedItem(item);
     setNegociate(true);
   };
-  const loadClients = () => {
-    db.transaction((tx) => {
-      tx.executeSql(
-        'SELECT * FROM clients',
-        [],
-        (_, { rows: { _array } }) => setClients(_array),
-        (_, error) => {
-          console.error('Error loading clients', error);
-          Alert.alert('Error', 'No se pudieron cargar los clientes.');
-        }
-      );
-    });
+  const loadClients = async () => {
+    try {
+      const loadedClients = await getClients();
+      setClients(loadedClients);
+    } catch (error) {
+      console.error('Error loading clients', error);
+      Alert.alert('Error', 'No se pudieron cargar los clientes.');
+    }
   };
   useEffect(() => {
     loadClients();

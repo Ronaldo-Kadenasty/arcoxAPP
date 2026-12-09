@@ -1,10 +1,11 @@
-import React, { useState,useEffect} from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, FlatList, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import * as SQLite from 'expo-sqlite';
-import { useContext } from 'react';
 import { ProductsContext } from '../context/ProductsContext';
-const db = SQLite.openDatabase('arcox.db');
+import {
+  getAllSalesParsed,
+  cancelSaleAndRestoreStock,
+} from '../db/database';
 
 
 const SalesAdminScreen = () => {
@@ -12,39 +13,8 @@ const SalesAdminScreen = () => {
   const { removeSoldProduct } = useContext(ProductsContext);
   const fetchSales = async () => {
     try {
-      await new Promise((resolve, reject) => {
-        db.transaction((tx) => {
-          tx.executeSql(
-            'SELECT * FROM sales ',//WHERE status = 0',
-            [],
-            (_, { rows }) => {
-              const parsedSales = rows._array
-                .filter(row => typeof row.data === 'string')
-                .map(row => {
-                  try {
-                    // console.log( JSON.parse(row.data))
-                    const parsed = JSON.parse(row.data);
-                    return {
-                      ...parsed,
-                      id: row.id,
-                      status: row.status
-                    };
-                  } catch (e) {
-                    console.error(`Error parsing JSON from row id ${row.id}:`, e);
-                    return null;
-                  }
-                })
-                .filter(item => item !== null);
-              console.log(parsedSales)
-              setSales(parsedSales);
-              resolve();
-            },
-            (_, error) => {
-              reject(error);
-            }
-          );
-        });
-      });
+      const parsedSales = await getAllSalesParsed();
+      setSales(parsedSales);
     } catch (error) {
       console.error('Error processing sales:', error);
     }
@@ -126,32 +96,35 @@ const SalesAdminScreen = () => {
   //     );
   //   });
   // };
-  const cancelSale = (saleCode) => {
-    const saleToCancel = sales.find(sale => sale.sale_code === saleCode);
-    if (!saleToCancel) return;
-  
-    db.transaction((tx) => {
-      tx.executeSql(
-        'UPDATE sales SET status = 3 WHERE id = ?',
-        [saleToCancel.id],
-        () => {
-          // Eliminar los productos del contexto
-          saleToCancel.products.forEach(product => {
-            removeSoldProduct(product.product_id); // O product.id si lo usas así
-          });
-  
-          // Actualizar estado local
-          setSales(prevSales =>
-            prevSales.map(sale =>
-              sale.sale_code === saleCode ? { ...sale, status: 3 } : sale
-            )
-          );
-        },
-        (_, error) => {
-          console.error('Error updating status to 3:', error);
-        }
+  const cancelSale = async (saleCode) => {
+    const saleToCancel = sales.find((sale) => sale.sale_code === saleCode);
+    if (!saleToCancel || saleToCancel.status === 3) return;
+
+    try {
+      const { cancelled } = await cancelSaleAndRestoreStock(
+        saleToCancel.id,
+        saleToCancel.products || []
       );
-    });
+
+      if (cancelled) {
+        (saleToCancel.products || []).forEach((product) => {
+          removeSoldProduct(product.product_id);
+        });
+
+        setSales((prevSales) =>
+          prevSales.map((sale) =>
+            sale.sale_code === saleCode ? { ...sale, status: 3 } : sale
+          )
+        );
+        Alert.alert(
+          'Venta cancelada',
+          'La venta fue cancelada y el stock se devolvió al inventario local.'
+        );
+      }
+    } catch (error) {
+      console.error('Error cancelling sale and restoring stock:', error);
+      Alert.alert('Error', 'No se pudo cancelar la venta.');
+    }
   };
 
   const renderSaleItem = ({ item }) => (
@@ -172,9 +145,15 @@ const SalesAdminScreen = () => {
           </View>
         )}
       />
-      <TouchableOpacity style={styles.cancelButton} onPress={() => confirmCancelSale(item.sale_code)}>
-        <Text style={styles.cancelButtonText}>Cancelar Venta</Text>
-      </TouchableOpacity>
+      {item.status === 3 ? (
+        <View style={styles.cancelledBadge}>
+          <Text style={styles.cancelledBadgeText}>Venta Cancelada</Text>
+        </View>
+      ) : (
+        <TouchableOpacity style={styles.cancelButton} onPress={() => confirmCancelSale(item.sale_code)}>
+          <Text style={styles.cancelButtonText}>Cancelar Venta</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 
@@ -238,6 +217,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffe6e6', // fondo rojo suave
     borderColor: '#cc0000',
     borderWidth: 1,
+  },
+  cancelledBadge: {
+    backgroundColor: '#999',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 5,
+    alignSelf: 'flex-end',
+    marginTop: 10,
+  },
+  cancelledBadgeText: {
+    color: '#ffffff',
+    fontWeight: 'bold',
   },
 });
 

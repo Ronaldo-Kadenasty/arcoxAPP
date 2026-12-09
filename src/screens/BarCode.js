@@ -1,10 +1,9 @@
-import React, { useContext,useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
 import { BarCodeScanner } from 'expo-barcode-scanner';
 import { Audio } from 'expo-av';
-import * as SQLite from 'expo-sqlite';
 import { CartContext } from '../context/CartContext';
-const db = SQLite.openDatabase('arcox.db');
+import { getProductByBarcode } from '../db/database';
 
 export default function BarcodeScanner() {
   const [hasPermission, setHasPermission] = useState(null);
@@ -27,32 +26,22 @@ export default function BarcodeScanner() {
       : undefined;
   }, [sound]);
 
-  const handleBarCodeScanned = ({ type, data }) => {
+  const handleBarCodeScanned = async ({ type, data }) => {
     setScanned(true);
     if (sound) {
       sound.replayAsync();
     }
-    db.transaction((tx) => {
-      tx.executeSql(
-        'SELECT * FROM products WHERE barcode = ?',
-        [data],
-        (_, { rows }) => {
-          if (rows.length > 0) {
-            console.log('found');
-            console.log(rows.item(0));
-            addOneToCart(rows.item(0));
-            //setScanned(false); 
-
-          }
-        },
-        (_, error) => {
-          console.log('Error checking for product', error);
-        }
-      );
-    });
+    try {
+      const product = await getProductByBarcode(data);
+      if (product) {
+        addOneToCart(product);
+      }
+    } catch (error) {
+      console.log('Error checking for product', error);
+    }
     setTimeout(() => {
       setScanned(false);
-    }, 2000); 
+    }, 2000);
   };
 
   const playSound = async () => {
