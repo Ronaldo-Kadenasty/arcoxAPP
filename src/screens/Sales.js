@@ -5,16 +5,27 @@ import { ProductsContext } from '../context/ProductsContext';
 import {
   getAllSalesParsed,
   cancelSaleAndRestoreStock,
+  getClients,
 } from '../db/database';
+import { formatClientLabel } from '../services/clientService';
 import colors from '../theme/colors';
 
 
 const SalesAdminScreen = () => {
   const [sales, setSales] = useState([]);
+  const [clientsById, setClientsById] = useState({});
   const { removeSoldProduct } = useContext(ProductsContext);
   const fetchSales = async () => {
     try {
-      const parsedSales = await getAllSalesParsed();
+      const [parsedSales, loadedClients] = await Promise.all([
+        getAllSalesParsed(),
+        getClients(),
+      ]);
+      const map = {};
+      loadedClients.forEach((c) => {
+        map[c.id] = c;
+      });
+      setClientsById(map);
       setSales(parsedSales);
     } catch (error) {
       console.error('Error processing sales:', error);
@@ -150,6 +161,14 @@ const SalesAdminScreen = () => {
             </Text>
           </View>
         </View>
+        <Text style={styles.saleClient}>
+          Cliente:{' '}
+          {item.client_id
+            ? formatClientLabel(
+                clientsById[item.client_id] || { id: item.client_id }
+              )
+            : 'Venta anónima'}
+        </Text>
         <Text style={styles.saleDetail}>Efectivo recibido: ${item.cash}</Text>
         <Text style={styles.saleDetail}>Cambio entregado: ${item.change}</Text>
         <Text style={styles.saleDetail}>
@@ -251,6 +270,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textMuted,
     marginBottom: 2,
+  },
+  saleClient: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.primary,
+    marginBottom: 6,
   },
   total: {
     fontSize: 16,

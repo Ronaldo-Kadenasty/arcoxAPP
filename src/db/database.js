@@ -51,8 +51,10 @@ const ensureClientsTable = () =>
     `CREATE TABLE IF NOT EXISTS clients (
       id INTEGER PRIMARY KEY,
       name TEXT,
+      business TEXT,
       address TEXT,
-      phone TEXT
+      phone TEXT,
+      email TEXT
     )`
   );
 
@@ -207,14 +209,25 @@ export const replaceClients = (clients = []) =>
           `CREATE TABLE IF NOT EXISTS clients (
             id INTEGER PRIMARY KEY,
             name TEXT,
+            business TEXT,
             address TEXT,
-            phone TEXT
+            phone TEXT,
+            email TEXT
           )`
         );
         clients.forEach((client) => {
+          const businessName =
+            client.business || client.bussiness || client.store_name || '';
           tx.executeSql(
-            'INSERT INTO clients (id, name, address, phone) VALUES (?, ?, ?, ?)',
-            [client.id, client.name, client.address, client.phone]
+            'INSERT INTO clients (id, name, business, address, phone, email) VALUES (?, ?, ?, ?, ?, ?)',
+            [
+              client.id,
+              client.name ?? '',
+              businessName,
+              client.address ?? '',
+              client.phone ?? '',
+              client.email ?? '',
+            ]
           );
         });
       },
@@ -227,6 +240,18 @@ export const getClients = async () => {
   await ensureClientsTable();
   const { rows } = await executeSql('SELECT * FROM clients');
   return rows._array;
+};
+
+export const getClientById = async (clientId) => {
+  const numericId = Number(clientId);
+  if (!Number.isFinite(numericId)) {
+    return null;
+  }
+  await ensureClientsTable();
+  const { rows } = await executeSql('SELECT * FROM clients WHERE id = ?', [
+    numericId,
+  ]);
+  return rows.length > 0 ? rows.item(0) : null;
 };
 
 export const insertSale = async (saleData, status = 0) => {

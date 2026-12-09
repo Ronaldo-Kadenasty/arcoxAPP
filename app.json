@@ -14,7 +14,10 @@
       "**/*"
     ],
     "android": {
-      "package": "com.kdnsty.authcontext"
+      "package": "com.kdnsty.authcontext",
+      "permissions": [
+        "CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -23,6 +26,14 @@
       "eas": {
         "projectId": "496cf1c1-9ed4-4e29-ab68-59a2c20c3f1d"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite que $(PRODUCT_NAME) acceda a la cámara para escanear códigos QR de clientes."
+        }
+      ]
+    ]
   }
 }

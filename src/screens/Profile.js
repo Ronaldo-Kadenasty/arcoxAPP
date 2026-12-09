@@ -1,5 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { Text, View, StyleSheet, TouchableOpacity, TextInput, Modal, FlatList, Alert, Keyboard, Linking } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { CartContext } from '../context/CartContext';
 import { ProductsContext } from '../context/ProductsContext';
 import { Context as AuthContext } from '../context/AuthContext';
@@ -7,19 +9,30 @@ import sellAndUdvProductsService from '../services/sellAndUdvProductsService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TicketService from '../services/ticketService';
 import { getClients } from '../db/database';
+import { formatClientLabel } from '../services/clientService';
+import ClientPickerModal from '../components/ClientPickerModal';
+import ClientQrScannerModal from '../components/ClientQrScannerModal';
 import colors from '../theme/colors';
 
 const CartScreen = () => {
-  const { cartItems, removeFromCart, clearCart, removeFromCartItem, updateCartItemDiscount } = useContext(CartContext);
+  const {
+    cartItems,
+    selectedClient,
+    setSelectedClient,
+    clearSelectedClient,
+    removeFromCart,
+    clearCart,
+    removeFromCartItem,
+    updateCartItemDiscount,
+  } = useContext(CartContext);
   const { state } = useContext(AuthContext);
   const [cashValue, setCashValue] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [showPrinting, setShowPrinting] = useState(false);
   const [showNegociate, setNegociate] = useState(false);
-  const [searchText, setSearchText] = useState('');
   const [clients, setClients] = useState([]);
-  const [client, setClient] = useState([]);
-  const [showClients, setShowClients] = useState();
+  const [showClientPicker, setShowClientPicker] = useState(false);
+  const [showQrScanner, setShowQrScanner] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [discount, setDiscount] = useState(0);
   const [change, setChange] = useState('');
@@ -72,8 +85,13 @@ const CartScreen = () => {
   useEffect(() => {
     loadClients();
     setContext();
-    console.log('MAXDIscount', maxDiscount);
   }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadClients();
+    }, [])
+  );
 
   const handleClearCart = () => {
     clearCart();
@@ -88,13 +106,6 @@ const CartScreen = () => {
   };
   const debouncedHandleDiscountChange = debounce(handleDiscountChange, 500);
 
-  const handleSelectClient = (id) => {
-    console.log('selected', id)
-    setClient(id)
-    console.log('client', client)
-    setShowClients(false)
-    console.log(showClients)
-  }
   const handleSellProducts = async () => {
     console.log(cashValue)
     console.log(calculateTotal())
@@ -139,7 +150,15 @@ const CartScreen = () => {
     try {
       setShowPrinting(true);
       setShowModal(false);
-      const response = await sellAndUdvProductsService(cartItems, await AsyncStorage.getItem('sellerId') ,await AsyncStorage.getItem('udvId'), cashValue, (cashValue - calculateTotal()).toFixed(2), await AsyncStorage.getItem('token'), client.id);
+      const response = await sellAndUdvProductsService(
+        cartItems,
+        await AsyncStorage.getItem('sellerId'),
+        await AsyncStorage.getItem('udvId'),
+        cashValue,
+        (cashValue - calculateTotal()).toFixed(2),
+        await AsyncStorage.getItem('token'),
+        selectedClient ? selectedClient.id : null
+      );
       //await printToImage();
       console.log('en el carrito')
       console.log(response)
@@ -194,34 +213,62 @@ const CartScreen = () => {
   return (
     <View style={styles.container}>
 
-      {/* <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Buscar Cliente por nombre"
-          placeholderTextColor="black"
-          value={searchText}
-          onChangeText={(text) => setSearchText(text)}
-        />
-        {!showClients && (
-          <TouchableOpacity style={styles.resetButton} onPress={setShowClients(true)}>
-            <Text style={styles.resetButtonText}>Cambiar cliente: {client}</Text>
+      <View style={[styles.clientCard, selectedClient && styles.clientCardActive]}>
+        <View style={styles.clientCardHeader}>
+          <View style={styles.clientLabelRow}>
+            <MaterialCommunityIcons
+              name={selectedClient ? 'account-check' : 'account-outline'}
+              size={20}
+              color={selectedClient ? colors.primary : colors.textMuted}
+            />
+            <View style={styles.clientTextBlock}>
+              <Text style={styles.clientCaption}>
+                {selectedClient ? `Cliente #${selectedClient.id}` : 'Cliente (opcional)'}
+              </Text>
+              <Text style={styles.clientNameText} numberOfLines={1}>
+                {formatClientLabel(selectedClient)}
+              </Text>
+            </View>
+          </View>
+          {selectedClient ? (
+            <TouchableOpacity
+              onPress={clearSelectedClient}
+              style={styles.clearClientBtn}
+            >
+              <MaterialCommunityIcons
+                name="close-circle"
+                size={22}
+                color={colors.textMuted}
+              />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        <View style={styles.clientActionsRow}>
+          <TouchableOpacity
+            style={styles.clientQrButton}
+            onPress={() => setShowQrScanner(true)}
+          >
+            <MaterialCommunityIcons
+              name="qrcode-scan"
+              size={18}
+              color={colors.surface}
+            />
+            <Text style={styles.clientQrButtonText}>Escanear QR</Text>
           </TouchableOpacity>
-        )}
-     
+          <TouchableOpacity
+            style={styles.clientSearchButton}
+            onPress={() => setShowClientPicker(true)}
+          >
+            <MaterialCommunityIcons
+              name="account-search"
+              size={18}
+              color={colors.primary}
+            />
+            <Text style={styles.clientSearchButtonText}>Buscar</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-      {showClients && (
-      <View  >
-      {clients.map((item)=>( 
-        <View style={styles.cartItem} key={item.id}>
-          
-        <Text style={styles.itemName}>{item.name}</Text>
-        
-        <TouchableOpacity style={styles.removeItemButton} onPress={() => handleSelectClient(item)}>
-          <Text style={styles.removeItemButtonText}>Seleccionar</Text>
-        </TouchableOpacity>
-      </View>
-      ))}
-      </View>)} */}
+
       <View style={styles.totalSection}>
         <Text style={styles.totalText}>{`Total: $${calculateTotal()}`}</Text>
         <View style={styles.totalButtonContainer}>
@@ -309,6 +356,12 @@ const CartScreen = () => {
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Detalles de la compra</Text>
             <View style={styles.summaryRow}>
+              <Text style={styles.modalText}>Cliente:</Text>
+              <Text style={styles.modalValue} numberOfLines={1}>
+                {formatClientLabel(selectedClient)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
               <Text style={styles.modalText}>Total:</Text>
               <Text style={styles.modalValue}>${calculateTotal()}</Text>
             </View>
@@ -342,10 +395,109 @@ const CartScreen = () => {
           </View>
         </View>
       </Modal>
+      <ClientPickerModal
+        visible={showClientPicker}
+        clients={clients}
+        selectedClient={selectedClient}
+        token={state.token}
+        onClose={() => setShowClientPicker(false)}
+        onSelectClient={setSelectedClient}
+        onClientsSynced={setClients}
+      />
+
+      <ClientQrScannerModal
+        visible={showQrScanner}
+        token={state.token}
+        onClose={() => setShowQrScanner(false)}
+        onSelectClient={setSelectedClient}
+        onClientsSynced={setClients}
+        onFallbackToSearch={() => setShowClientPicker(true)}
+      />
     </View>
   );
 };
 const styles = StyleSheet.create({
+  clientCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+    elevation: 1,
+  },
+  clientCardActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  clientCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  clientLabelRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  clientTextBlock: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  clientCaption: {
+    fontSize: 12,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  clientNameText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  clearClientBtn: {
+    padding: 4,
+    marginLeft: 6,
+  },
+  clientActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  clientQrButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginRight: 8,
+  },
+  clientQrButtonText: {
+    color: colors.surface,
+    fontWeight: '700',
+    fontSize: 14,
+    marginLeft: 6,
+  },
+  clientSearchButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  clientSearchButtonText: {
+    color: colors.primary,
+    fontWeight: '700',
+    fontSize: 14,
+    marginLeft: 6,
+  },
   container: {
     flex: 1,
     padding: 12,

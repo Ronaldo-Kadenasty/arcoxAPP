@@ -31,16 +31,14 @@ const processSales = async (token) => {
       const parsedSale = JSON.parse(data);
 
       try {
-        // TODO: Confirmar con el backend el valor definitivo para `sales.status` en POST /api/sale.
-        // Temporalmente se envía 1 porque Laravel convierte "" a null y MySQL rechaza NULL en `status`.
+        // La columna `sales.status` en el backend es enum('paid', 'pending', 'cancelled').
+        const validStatuses = ['paid', 'pending', 'cancelled'];
+        const normalizedStatus = validStatuses.includes(parsedSale.status)
+          ? parsedSale.status
+          : 'paid';
         const payload = {
           ...parsedSale,
-          status:
-            parsedSale.status !== undefined &&
-            parsedSale.status !== null &&
-            parsedSale.status !== ''
-              ? parsedSale.status
-              : 1,
+          status: normalizedStatus,
         };
         await api.post('/sale', payload, {
           headers: authHeaders(token),
@@ -127,11 +125,10 @@ const sellProductsService = async (
     discount_for_gift_products: 0,
     discount_for_purchase_quantity: 0,
     gift_products: 0,
-    client_id: null,
+    client_id: client ? Number(client) : null,
     seller_id: sellerId,
     udv_id: udvId,
-    // TODO: Confirmar con el backend el valor definitivo para `sales.status` en POST /api/sale.
-    status: 1,
+    status: 'paid',
     products: products.map((product) => ({
       price: product.price - (product.discount ? product.discount : 0),
       quantity: product.quantity,

@@ -86,10 +86,10 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
 ### Tablas en SQLite (`arcox.db` vía `src/db/database.js`)
 - `products (id, name, description, stock, barcode, price, image, category_id, category_name)`
 - `categories (id, name, description, image)`
-- `clients (id, name, address, phone)`
+- `clients (id, name, business, address, phone, email)` *(campo `business` mapeado desde `business` / `bussiness` del backend; usado para búsqueda rápida y escaneo QR por ID)*
 - `sales (id, data, status)`
   - `status = 0`: pendiente de sincronizar con el backend.
-  - `status = 1`: sincronizada exitosamente (`POST /api/sale`).
+  - `status = 1`: sincronizada exitosamente (`POST /api/sale`, enviando `status: 'paid'` acorde al enum del backend y `client_id` opcional).
   - `status = 3`: cancelada localmente (restaura `products.stock` en transacción atómica).
 
 ### Endpoints REST (`http://www.distribuidoraarcox.com/api`)
@@ -107,9 +107,9 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
   - Requiere actualizar el entorno local de **Node `v16.17.0` → Node 20 LTS** (o usar `nvm-windows`).
   - Al subir a **Expo SDK 51/52+**, el cambio de `expo-sqlite` solo impacta internamente a `src/db/database.js`.
   - Si el backend sigue usando `http://`, agregar `expo-build-properties` (`android.usesCleartextTraffic: true`) o migrar `API_HOST` a `https://`.
-- **Pendiente — `sales.status` en `POST /api/sale` (`src/services/sellerService.js`):**
-  - El servidor rechaza `status: null` (y Laravel convierte `""` a `null`). Actualmente se envía `status: 1` marcado con `TODO` hasta confirmar con el backend el valor definitivo esperado.
+- **Resuelto — `sales.status` en `POST /api/sale` (`src/services/sellerService.js`):**
+  - Confirmado en la migración del backend (`enum('paid', 'pending', 'cancelled') default 'paid'`); ahora se envía `status: 'paid'` y `client_id` (`null` por defecto para venta anónima o ID del cliente identificado por QR/buscador).
 - **Pendiente — Refactor de tickets (`src/services/ticketService.js`):**
   - Pendiente para una etapa dedicada (limpiar bloques comentados y revisar formatos de impresión).
-- **Pendiente — Escáner de códigos de barras:**
-  - Retirado temporalmente (`expo-barcode-scanner` quedó deprecado en Expo 50+); cuando se retome, desarrollar desde cero sobre `expo-camera`.
+- **Pendiente — Escáner de productos por código de barras:**
+  - `expo-camera` ya quedó integrado para QR de clientes (`ClientQrScannerModal.js`), lo que facilita agregar después un escáner de productos sobre el mismo módulo.
