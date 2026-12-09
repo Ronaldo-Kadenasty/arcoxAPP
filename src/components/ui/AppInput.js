@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, TextInput, StyleSheet } from 'react-native';
+import colors from '../../theme/colors';
 
 const AppInput = ({
   placeholder,
@@ -20,7 +21,7 @@ const AppInput = ({
         <TextInput
           style={[styles.input, inputStyle]}
           placeholder={placeholder}
-          placeholderTextColor="#86939e"
+          placeholderTextColor={colors.textMuted}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry}
@@ -36,15 +37,17 @@ const AppInput = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    paddingHorizontal: 10,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#86939e',
-    paddingVertical: 6,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
   leftIcon: {
     marginRight: 10,
@@ -58,9 +61,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 18,
-    color: '#242424',
-    minHeight: 40,
+    fontSize: 16,
+    color: colors.text,
+    minHeight: 44,
   },
 });
 

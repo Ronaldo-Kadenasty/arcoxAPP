@@ -7,6 +7,7 @@ import sellAndUdvProductsService from '../services/sellAndUdvProductsService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TicketService from '../services/ticketService';
 import { getClients } from '../db/database';
+import colors from '../theme/colors';
 
 const CartScreen = () => {
   const { cartItems, removeFromCart, clearCart, removeFromCartItem, updateCartItemDiscount } = useContext(CartContext);
@@ -126,6 +127,10 @@ const CartScreen = () => {
       .catch(err => console.error("Failed to open URL:", err));
   };
   const handleRePrintVenta = () => {
+    if (!lastTicket) {
+      Alert.alert('Sin ticket reciente', 'Aún no hay un ticket generado en esta sesión.');
+      return;
+    }
 
     Linking.openURL(lastTicket)
       .catch(err => console.error("Failed to open URL:", err));
@@ -222,9 +227,9 @@ const CartScreen = () => {
         <View style={styles.totalButtonContainer}>
           <TextInput
             style={styles.cashValueInput}
-            placeholder="Efectivo"
-            keyboardType='numeric'
-            placeholderTextColor="black"
+            placeholder="Efectivo ($)"
+            keyboardType="numeric"
+            placeholderTextColor={colors.textMuted}
             value={cashValue}
             onChangeText={(value) => setCashValue(value)}
           />
@@ -235,25 +240,30 @@ const CartScreen = () => {
       </View>
       {cartItems.length > 0 ? (
         <>
-          <View style={{ height: 509 }}>
-
+          <View style={styles.listWrapper}>
             <FlatList
               data={cartItems}
               renderItem={renderItem}
               keyExtractor={(item) => item.id.toString()}
+              contentContainerStyle={styles.listContent}
             />
           </View>
 
           <TouchableOpacity style={styles.clearCartButton} onPress={handleClearCart}>
             <Text style={styles.clearCartButtonText}>Limpiar Carrito</Text>
           </TouchableOpacity>
-
         </>
       ) : (
-        <View>
+        <View style={styles.emptyContainer}>
           <Text style={styles.emptyCartText}>Carrito Vacío.</Text>
-          <TouchableOpacity style={styles.clearCartButton} onPress={async () => { handleRePrintVenta(); }}>
-            <Text style={styles.clearCartButtonText}>Reimprimir último ticket </Text>
+          <TouchableOpacity
+            style={[
+              styles.clearCartButton,
+              !lastTicket && styles.disabledButton,
+            ]}
+            onPress={handleRePrintVenta}
+          >
+            <Text style={styles.clearCartButtonText}>Reimprimir último ticket</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -263,299 +273,324 @@ const CartScreen = () => {
         transparent={true}
         visible={showNegociate}
       >
-        <View style={styles.modalContainer1}>
-          {selectedItem && (
-            <>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            {selectedItem && (
+              <>
+                <Text style={styles.modalTitle}>Negociar: {selectedItem.name}</Text>
+                <Text style={styles.modalText}>Precio actual: ${selectedItem.price}</Text>
+                <Text style={styles.modalText}>Máximo descuento: ${maxDiscount}</Text>
+                <Text style={styles.modalHighlight}>
+                  Nuevo Precio: ${selectedItem.newPrice ?? selectedItem.price}
+                </Text>
+                <Text style={styles.modalLabel}>Ingrese nuevo precio</Text>
+                <TextInput
+                  style={styles.quantityInput}
+                  keyboardType="numeric"
+                  value={String(discount)}
+                  onChangeText={(discount) => debouncedHandleDiscountChange(discount)}
+                  onSubmitEditing={handleDiscountInputSubmit}
+                />
+              </>
+            )}
 
-              <Text style={styles.modalTitle}>Negociar: {selectedItem.name}</Text>
-              <Text style={styles.modalText}>Precio actual: ${selectedItem.price}</Text>
-              <Text style={styles.modalText}>Máximo descuento: ${maxDiscount}</Text>
-
-              <Text style={styles.modalText}>Nuevo Precio:  ${selectedItem.newPrice}</Text>
-              <Text style={styles.modalText}>Ingrese Nevo precio</Text>
-              <TextInput
-                style={styles.quantityInput}
-
-                keyboardType="numeric"
-                value={String(discount)}
-                onChangeText={(discount) => debouncedHandleDiscountChange(discount)}
-                onSubmitEditing={handleDiscountInputSubmit}
-              //ref={discountInputRef}
-              />
-              {/* Add a button to print the receipt */}
-            </>
-          )}
-
-
-          <TouchableOpacity style={styles.closeModalButton} onPress={() => { setNegociate(false); }}>
-            <Text style={styles.closeModalButtonText}>Cerrar</Text>
-          </TouchableOpacity>
+            <TouchableOpacity style={styles.closeModalButton} onPress={() => { setNegociate(false); }}>
+              <Text style={styles.closeModalButtonText}>Cerrar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-
       </Modal>
       <Modal
         animationType="slide"
         transparent={true}
         visible={showModal}
       >
-        <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>Detalles de la compra:</Text>
-          {/* <Text style={styles.modalText}>Client: {client}</Text> */}
-          <Text style={styles.modalText}>Total:                      ${calculateTotal()}</Text>
-          <Text style={styles.modalText}>Efectivo recibido:  ${cashValue}</Text>
-          <Text style={styles.modalText}>Cambio:                ${(cashValue - calculateTotal()).toFixed(2)}</Text>
-          {/* Add a button to print the receipt */}
-          <TouchableOpacity style={styles.printReceiptButton} onPress={() => handleSell()}>
-            <Text style={styles.printReceiptButtonText}>Finalizar e Imprimir</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowModal(false)}>
-            <Text style={styles.closeModalButtonText}>Cerrar</Text>
-          </TouchableOpacity>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Detalles de la compra</Text>
+            <View style={styles.summaryRow}>
+              <Text style={styles.modalText}>Total:</Text>
+              <Text style={styles.modalValue}>${calculateTotal()}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.modalText}>Efectivo recibido:</Text>
+              <Text style={styles.modalValue}>${cashValue}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.modalText}>Cambio:</Text>
+              <Text style={styles.modalHighlight}>
+                ${(cashValue - calculateTotal()).toFixed(2)}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.printReceiptButton} onPress={() => handleSell()}>
+              <Text style={styles.printReceiptButtonText}>Finalizar e Imprimir</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowModal(false)}>
+              <Text style={styles.closeModalButtonText}>Cerrar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-
       </Modal>
       <Modal
-        animationType="slide"
+        animationType="fade"
         transparent={true}
         visible={showPrinting}
       >
-        <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>Imprimiendo...</Text>
-
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Imprimiendo...</Text>
+          </View>
         </View>
-
       </Modal>
     </View>
   );
 };
 const styles = StyleSheet.create({
-  quantityInput: {
-    borderWidth: 3,
-    borderColor: 'white',
-    borderRadius: 5,
-    padding: 5,
-    width: 50,
-    fontSize: 25,
-    color: '#fff'
-  },
-  searchInput: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 5,
-    padding: 10,
-    margin: 10,
-    alignSelf: 'center',
-    width: '90%',
-    fontSize: 18,
-  },
   container: {
     flex: 1,
-    padding: 10,
+    padding: 12,
+    backgroundColor: colors.background,
   },
-
-
-  /////////////////////////
+  listWrapper: {
+    flex: 1,
+    marginTop: 10,
+  },
+  listContent: {
+    paddingBottom: 12,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   cartItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
-    padding: 10,
+    padding: 12,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 5,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    elevation: 1,
   },
   itemDetails: {
     flex: 1,
-    flexDirection: 'column', // Stack details vertically
-    marginRight: 10, // Add some space between details and buttons
+    flexDirection: 'column',
+    marginRight: 10,
   },
   itemName: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.text,
   },
   itemPrice: {
-    fontSize: 16,
-    color: 'green',
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.success,
   },
   itemPriceCanceled: {
-    fontSize: 16,
-    color: 'red',
+    fontSize: 15,
+    color: colors.danger,
     textDecorationLine: 'line-through',
   },
   itemPieces: {
-    fontSize: 16,
+    fontSize: 14,
+    color: colors.textMuted,
   },
   buttonContainer: {
-    flexDirection: 'column', // Stack buttons vertically
-    alignItems: 'flex-end', // Align buttons to the end of the row
+    flexDirection: 'column',
+    alignItems: 'flex-end',
   },
   removeItemButton: {
-    backgroundColor: '#f00',
-    padding: 10,
-    borderRadius: 5,
-    marginBottom: 3, // Add margin between buttons
+    backgroundColor: colors.danger,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 6,
+    minWidth: 82,
+    alignItems: 'center',
   },
   negociateItemButton: {
-    backgroundColor: '#FFA500',
-    padding: 10,
-    borderRadius: 5,
+    backgroundColor: colors.warning,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    minWidth: 82,
+    alignItems: 'center',
   },
   removeItemButtonText: {
-    color: '#fff',
+    color: colors.surface,
+    fontWeight: '600',
   },
   negociateItemButtonText: {
-    color: '#fff',
-    width: 50
+    color: colors.surface,
+    fontWeight: '600',
   },
-
   clearCartButton: {
-    backgroundColor: '#ddd',
-    padding: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
     alignSelf: 'center',
     marginTop: 10,
-    borderRadius: 5,
+    marginBottom: 4,
+    borderRadius: 10,
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
   clearCartButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
   },
   emptyCartText: {
-    fontSize: 16,
+    fontSize: 17,
+    color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 50,
+    marginBottom: 14,
   },
   totalSection: {
-    marginTop: 20,
-    padding: 10,
+    padding: 14,
     borderWidth: 1,
-    borderColor: 'black',
-    borderRadius: 5,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    elevation: 2,
   },
-
   totalText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 10,
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 12,
   },
   totalButtonContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
   },
-  dummyQRButton: {
-    backgroundColor: '#ddd',
-    padding: 10,
-    borderRadius: 5,
+  cashValueInput: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
     marginRight: 10,
   },
-  dummyQRButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
   finishBuyButton: {
-    backgroundColor: '#007AFF',
-    padding: 10,
-    borderRadius: 5,
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
   },
   finishBuyButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.surface,
   },
-  //---------------------------- Modal
-  modalContainer: {
+  modalOverlay: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.90)',
-  },
-  modalContainer1: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 20, 0,1)',
-  },
-
-  modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
     padding: 20,
-    borderRadius: 10,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 22,
     alignItems: 'center',
-    width: '80%',
+    elevation: 6,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 16,
+    color: colors.text,
+  },
+  summaryRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 10,
   },
   modalText: {
+    fontSize: 16,
+    color: colors.textMuted,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  modalValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  modalHighlight: {
     fontSize: 18,
-    color: "#FFFFFF",
-    marginBottom: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.success,
+    marginBottom: 10,
+  },
+  modalLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.text,
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  quantityInput: {
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    width: 140,
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.text,
     textAlign: 'center',
-  },
-  modalButtonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-evenly',
-    alignItems: 'center',
-    marginTop: 20,
-    width: '100%',
-    marginBottom: 20,
-  },
-  modalButton: {
-    backgroundColor: '#4CAF50',
-    borderRadius: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    width: '45%',
-  },
-  modalButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  modalChange: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  closeModalButton: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    marginTop: 10,
-    width: '100%',
-    borderColor: "#000000",
-  },
-  closeModalButtonText: {
-    color: "#000000",
-    fontWeight: "bold",
-    fontSize: 16,
-    textAlign: 'center',
+    marginBottom: 14,
   },
   printReceiptButton: {
-    backgroundColor: '#007AFF',
-    borderRadius: 5,
-    paddingVertical: 10,
+    backgroundColor: colors.primary,
+    borderRadius: 10,
+    paddingVertical: 12,
     paddingHorizontal: 20,
-    marginTop: 10,
+    marginTop: 12,
     width: '100%',
   },
   printReceiptButtonText: {
-    color: '#fff',
+    color: colors.surface,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
     textAlign: 'center',
   },
-  modalTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 20,
-    color: '#FFFFFF',
+  closeModalButton: {
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginTop: 10,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-
-
-
-
+  closeModalButtonText: {
+    color: colors.text,
+    fontWeight: '700',
+    fontSize: 16,
+    textAlign: 'center',
+  },
 });
 export default CartScreen;

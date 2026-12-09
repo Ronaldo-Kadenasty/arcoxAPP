@@ -6,6 +6,7 @@ import { Context as AuthContext } from '../context/AuthContext';
 import NetInfo from '@react-native-community/netinfo';
 import api, { authHeaders, getAssetUrl } from '../services/api';
 import { getCategories, replaceCategories } from '../db/database';
+import colors from '../theme/colors';
 
 const CategoriesScreen = () => {
   const { state } = useContext(AuthContext);
@@ -62,9 +63,17 @@ const CategoriesScreen = () => {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.container}
+    >
       {categories.map((category) => (
-        <TouchableOpacity key={category.id} style={styles.category} onPress={() => navigateToProductsByCategory(category.name)}>
+        <TouchableOpacity
+          key={category.id}
+          activeOpacity={0.8}
+          style={styles.category}
+          onPress={() => navigateToProductsByCategory(category.name)}
+        >
           <Image
             source={
               category.image
@@ -76,7 +85,9 @@ const CategoriesScreen = () => {
             contentFit="cover"
             style={styles.image}
           />
-          <Text style={styles.name}>{category.name}</Text>
+          <Text style={styles.name} numberOfLines={2}>
+            {category.name}
+          </Text>
         </TouchableOpacity>
       ))}
     </ScrollView>
@@ -84,36 +95,47 @@ const CategoriesScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   container: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
+    paddingVertical: 8,
+    paddingBottom: 24,
   },
   category: {
-    margin: 10,
+    margin: 8,
+    padding: 10,
     alignItems: 'center',
     width: Dimensions.get('window').width / 2 - 20,
-    borderRadius: 10,
-    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 1,
     },
-    shadowOpacity: 0.22,
-    shadowRadius: 2.22,
-    elevation: 3,
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   image: {
-    width: Dimensions.get('window').width / 2 - 30,
-    height: Dimensions.get('window').width / 2 - 30,
-    marginTop: 10,
+    width: Dimensions.get('window').width / 2 - 44,
+    height: Dimensions.get('window').width / 2 - 44,
+    borderRadius: 8,
   },
   name: {
     marginTop: 10,
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 10,
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+    textAlign: 'center',
+    marginBottom: 4,
   },
 });
 

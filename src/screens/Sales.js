@@ -6,6 +6,7 @@ import {
   getAllSalesParsed,
   cancelSaleAndRestoreStock,
 } from '../db/database';
+import colors from '../theme/colors';
 
 
 const SalesAdminScreen = () => {
@@ -127,35 +128,64 @@ const SalesAdminScreen = () => {
     }
   };
 
-  const renderSaleItem = ({ item }) => (
-    <View style={[styles.saleItem, item.status === 3 && styles.cancelledSale]}>
-      <Text style={styles.saleTitle}>Venta #{item.sale_code}</Text>
-      <Text>Efectivo recibido: ${item.cash}</Text>
-      <Text>Cambio entregado: ${item.change}</Text>
-      <Text>Total antes de descuentos: ${item.total_before_discounts}</Text>
-      <Text>Total descuentos: ${item.total_before_discounts - item.total}</Text>
-      <Text style={styles.total}>Total final: ${item.total}</Text>
-      <FlatList
-        data={item.products}
-        keyExtractor={(prod) => prod.product_id.toString()}
-        renderItem={({ item: product }) => (
-          <View style={styles.productItem}>
-            <Text style={styles.productName}>{product.product_name}</Text>
-            <Text>ID: {product.product_id} | Cantidad: {product.quantity} | Precio: ${product.price} | Descuento: ${product.discount}</Text>
+  const getStatusMeta = (status) => {
+    if (status === 3) {
+      return { label: 'Cancelada', bg: colors.dangerLight, color: colors.danger };
+    }
+    if (status === 1) {
+      return { label: 'Sincronizada', bg: colors.successLight, color: colors.success };
+    }
+    return { label: 'Pendiente', bg: colors.warningLight, color: colors.warning };
+  };
+
+  const renderSaleItem = ({ item }) => {
+    const statusMeta = getStatusMeta(item.status);
+    return (
+      <View style={[styles.saleItem, item.status === 3 && styles.cancelledSale]}>
+        <View style={styles.saleHeaderRow}>
+          <Text style={styles.saleTitle}>Venta #{item.sale_code}</Text>
+          <View style={[styles.statusPill, { backgroundColor: statusMeta.bg }]}>
+            <Text style={[styles.statusPillText, { color: statusMeta.color }]}>
+              {statusMeta.label}
+            </Text>
           </View>
-        )}
-      />
-      {item.status === 3 ? (
-        <View style={styles.cancelledBadge}>
-          <Text style={styles.cancelledBadgeText}>Venta Cancelada</Text>
         </View>
-      ) : (
-        <TouchableOpacity style={styles.cancelButton} onPress={() => confirmCancelSale(item.sale_code)}>
-          <Text style={styles.cancelButtonText}>Cancelar Venta</Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
+        <Text style={styles.saleDetail}>Efectivo recibido: ${item.cash}</Text>
+        <Text style={styles.saleDetail}>Cambio entregado: ${item.change}</Text>
+        <Text style={styles.saleDetail}>
+          Total antes de descuentos: ${item.total_before_discounts}
+        </Text>
+        <Text style={styles.saleDetail}>
+          Total descuentos: ${(item.total_before_discounts - item.total).toFixed(2)}
+        </Text>
+        <Text style={styles.total}>Total final: ${item.total}</Text>
+        <FlatList
+          data={item.products}
+          keyExtractor={(prod) => prod.product_id.toString()}
+          renderItem={({ item: product }) => (
+            <View style={styles.productItem}>
+              <Text style={styles.productName}>{product.product_name}</Text>
+              <Text style={styles.productMeta}>
+                ID: {product.product_id} | Cantidad: {product.quantity} | Precio: ${product.price} | Descuento: ${product.discount}
+              </Text>
+            </View>
+          )}
+        />
+        {item.status === 3 ? (
+          <View style={styles.cancelledBadge}>
+            <Text style={styles.cancelledBadgeText}>Venta Cancelada</Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={() => confirmCancelSale(item.sale_code)}
+          >
+            <Text style={styles.cancelButtonText}>Cancelar Venta</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -164,6 +194,9 @@ const SalesAdminScreen = () => {
         keyExtractor={(item) => item.sale_code.toString()}
         renderItem={renderSaleItem}
         contentContainerStyle={styles.listContainer}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>Aún no hay ventas registradas.</Text>
+        }
       />
     </View>
   );
@@ -172,63 +205,101 @@ const SalesAdminScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f8f8',
-    padding: 10,
+    backgroundColor: colors.background,
+    paddingHorizontal: 10,
   },
   listContainer: {
-    paddingBottom: 20,
+    paddingVertical: 10,
+    paddingBottom: 24,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: colors.textMuted,
+    fontSize: 16,
+    marginTop: 48,
   },
   saleItem: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.surface,
     padding: 15,
-    borderRadius: 10,
-    marginVertical: 8,
-    elevation: 3,
+    borderRadius: 12,
+    marginVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 2,
+  },
+  saleHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
   },
   saleTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  saleDetail: {
+    fontSize: 14,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   total: {
-    fontWeight: 'bold',
-    marginVertical: 5,
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+    marginVertical: 6,
   },
   productItem: {
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#ececec',
+    borderBottomColor: colors.border,
   },
   productName: {
-    fontWeight: 'bold',
+    fontWeight: '600',
+    color: colors.text,
+  },
+  productMeta: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 2,
   },
   cancelButton: {
-    backgroundColor: '#e74c3c',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 5,
+    backgroundColor: colors.danger,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 8,
     alignSelf: 'flex-end',
-    marginTop: 10,
+    marginTop: 12,
   },
   cancelButtonText: {
-    color: '#ffffff',
-    fontWeight: 'bold',
+    color: colors.surface,
+    fontWeight: '700',
   },
   cancelledSale: {
-    backgroundColor: '#ffe6e6', // fondo rojo suave
-    borderColor: '#cc0000',
+    backgroundColor: '#FFF5F5',
+    borderColor: colors.danger,
     borderWidth: 1,
   },
   cancelledBadge: {
-    backgroundColor: '#999',
+    backgroundColor: colors.textMuted,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: 5,
+    borderRadius: 8,
     alignSelf: 'flex-end',
-    marginTop: 10,
+    marginTop: 12,
   },
   cancelledBadgeText: {
-    color: '#ffffff',
-    fontWeight: 'bold',
+    color: colors.surface,
+    fontWeight: '700',
   },
 });
 

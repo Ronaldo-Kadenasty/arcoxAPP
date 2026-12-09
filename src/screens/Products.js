@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { getAssetUrl } from '../services/api';
 import { getProductsInStock } from '../db/database';
 import { getCachedImage } from './utils/imageCache';
+import colors from '../theme/colors';
 
 // ✅ ProductItem actualizado con soporte offline
 const ProductItem = React.memo(({ item, onAddToCart, onRemoveFromCart, onQuantityChange, getQuantityInCart }) => {
@@ -148,19 +149,21 @@ const ProductListScreen = ({ route, navigation }) => {
   );
 
   return (
-    <View>
+    <View style={styles.screen}>
       <View style={styles.inputContainer}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={styles.searchRow}>
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar por nombre"
-            placeholderTextColor="black"
+            placeholderTextColor={colors.textMuted}
             value={searchText}
             onChangeText={(text) => setSearchText(text)}
           />
-          <TouchableOpacity onPress={() => setSearchText('')}>
-            <AntDesign name="closecircle" size={30} color="black" />
-          </TouchableOpacity>
+          {searchText.length > 0 ? (
+            <TouchableOpacity onPress={() => setSearchText('')} style={styles.clearIconBtn}>
+              <AntDesign name="closecircle" size={24} color={colors.textMuted} />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {route.params?.category && (
@@ -173,13 +176,17 @@ const ProductListScreen = ({ route, navigation }) => {
       </View>
 
       <FlatList
-        style={{ marginBottom: 95 }}
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
         data={filteredProducts}
         renderItem={renderItem}
         keyExtractor={(item) => item.id.toString()}
-        initialNumToRender={30} // Mejora el rendimiento inicial
-        maxToRenderPerBatch={30} // Optimiza el renderizado por lotes
-        windowSize={5} // Reduce la ventana de renderizado
+        initialNumToRender={30}
+        maxToRenderPerBatch={30}
+        windowSize={5}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>No se encontraron productos disponibles.</Text>
+        }
       />
     </View>
   );
@@ -187,135 +194,172 @@ const ProductListScreen = ({ route, navigation }) => {
 
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingVertical: 6,
+    paddingBottom: 24,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: colors.textMuted,
+    fontSize: 16,
+    marginTop: 40,
+  },
   productContainer: {
     flexDirection: 'row',
-    padding: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: '#ddd',
+    padding: 12,
+    marginHorizontal: 10,
+    marginVertical: 6,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
   },
   container: {
-    flex: 1,
+    width: 140,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 10,
+    paddingRight: 8,
   },
   productImage: {
-    width: 175,
-    height: 175,
-    resizeMode: 'contain',
+    width: 130,
+    height: 130,
+    borderRadius: 8,
+    backgroundColor: colors.background,
   },
   productPrice: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginLeft: 5,
+    fontWeight: '700',
+    color: colors.primary,
+    marginTop: 8,
   },
   productDetails: {
     flex: 1,
-    paddingLeft: 10,
+    paddingLeft: 8,
+    justifyContent: 'space-between',
   },
   productName: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
   },
   productDescription: {
-    fontSize: 16,
-    color: '#666',
+    fontSize: 14,
+    color: colors.textMuted,
+    marginTop: 2,
   },
   productStock: {
-    fontSize: 16,
-    color: '#666',
-    marginTop: 5,
+    fontSize: 14,
+    color: colors.textMuted,
+    marginTop: 4,
   },
   productCategory: {
-    fontSize: 16,
-    color: '#666',
-    marginTop: 5,
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  cartContainer: {
+    marginTop: 8,
+  },
+  totalContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginVertical: 6,
   },
   resetButton: {
-    backgroundColor: '#ddd',
-    padding: 5,
+    backgroundColor: colors.primaryLight,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     alignSelf: 'center',
-    marginTop: 1,
-    borderRadius: 5,
+    marginTop: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.primary,
   },
   resetButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.primary,
   },
   addButton: {
-    backgroundColor: 'green',
-    padding: 10,
-    borderRadius: 5,
+    backgroundColor: colors.success,
+    paddingVertical: 10,
+    borderRadius: 8,
     alignSelf: 'flex-end',
-    marginTop: 5,
-    width: 70,
+    width: 72,
   },
   removeButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: colors.surface,
+    fontWeight: '700',
+    fontSize: 18,
     textAlign: 'center',
   },
   addButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: colors.surface,
+    fontWeight: '700',
+    fontSize: 18,
     textAlign: 'center',
   },
-  quantityContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 5,
-  },
   removeButton: {
-    backgroundColor: 'red',
-    padding: 10,
-    borderRadius: 5,
+    backgroundColor: colors.danger,
+    paddingVertical: 10,
+    borderRadius: 8,
     alignSelf: 'flex-end',
-    marginTop: 5,
-    width: 70,
-  },
-  quantityText: {
-    marginRight: 10,
-    fontSize: 16,
+    width: 72,
   },
   quantityInput: {
-    borderWidth: 3,
-    borderColor: 'gray',
-    borderRadius: 5,
-    padding: 5,
-    width: 50,
-    fontSize: 25,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    width: 64,
+    fontSize: 20,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
   },
   searchInput: {
+    flex: 1,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 5,
-    padding: 5,
-    margin: 10,
-    width: '70%',
-    fontSize: 18,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
+    color: colors.text,
   },
-  clearSearch: {
-    fontSize: 18,
-    backgroundColor: 'green',
-    borderWidth: 1,
-    borderRadius: 5,
-    alignSelf: 'flex-end',
-    borderRadius: 5,
-    padding: 10,
-    margin: 10,
-    width: 70,
-    height: 50,
+  clearIconBtn: {
+    marginLeft: 8,
+    padding: 4,
   },
   inputContainer: {
     alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
-    marginBottom: 10,
+    borderBottomColor: colors.border,
   },
 });
 

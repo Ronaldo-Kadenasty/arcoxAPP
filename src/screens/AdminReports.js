@@ -1,9 +1,18 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, TextInput, Text, StyleSheet, Alert, Linking } from 'react-native';
+import {
+  View,
+  TextInput,
+  Text,
+  StyleSheet,
+  Alert,
+  Linking,
+  ScrollView,
+} from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AppButton from '../components/ui/AppButton';
 import AppCard from '../components/ui/AppCard';
+import colors from '../theme/colors';
 import TicketService from '../services/ticketService';
 import { Context as AuthContext } from '../context/AuthContext';
 import { ProductsContext } from '../context/ProductsContext';
@@ -136,56 +145,91 @@ const AdminReports = () => {
   if (!authenticated) {
     return (
       <View style={styles.authContainer}>
-        <Text style={styles.headerText}>Acceso Administrador</Text>
-        <TextInput
-          placeholder="Contraseña"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          style={styles.input}
-        />
-        <AppButton title="Ingresar" onPress={authenticate} />
+        <View style={styles.authCard}>
+          <MaterialCommunityIcons
+            name="shield-lock-outline"
+            size={44}
+            color={colors.primary}
+            style={styles.authIcon}
+          />
+          <Text style={styles.authTitle}>Acceso Administrador</Text>
+          <TextInput
+            placeholder="Contraseña"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            style={styles.input}
+          />
+          <AppButton
+            title="Ingresar"
+            onPress={authenticate}
+            containerStyle={styles.authButton}
+          />
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={{ height: 700 }}>
-        <View style={styles.headerContainer}>
-          <Text style={styles.headerText}>Reportes</Text>
-        </View>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={styles.headerContainer}>
+        <Text style={styles.headerText}>Reportes</Text>
+      </View>
+
+      <View style={styles.section}>
         <AppButton
           title="Cerrar Sesión"
           type="solid"
           onPress={signoutFunc}
           containerStyle={styles.button}
           titleStyle={styles.signoutButtonTitle}
-          icon={<MaterialCommunityIcons name="logout" size={24} color="#fff" />}
+          icon={
+            <MaterialCommunityIcons
+              name="logout"
+              size={22}
+              color={colors.surface}
+            />
+          }
           buttonStyle={styles.signoutButton}
           loading={state.isLoading}
           loadingStyle={styles.loadingStyle}
         />
-        <AppCard title="Total de Ventas">
-          <Text style={styles.salesCountText}>{salesCount}</Text>
-        </AppCard>
-        <View style={styles.tabContainer}>
-          <Text>Gastos:</Text>
-          <TextInput
-            placeholder="Ingrese sus Gastos"
-            keyboardType='numeric'
-            placeholderTextColor="black"
-            value={expensesValue}
-            onChangeText={(value) => setExpensesValue(value)}
-          />
-        </View>
+      </View>
+
+      <AppCard title="Total de Ventas">
+        <Text style={styles.salesCountText}>{salesCount}</Text>
+      </AppCard>
+
+      <View style={styles.expensesRow}>
+        <Text style={styles.expensesLabel}>Gastos ($):</Text>
+        <TextInput
+          style={styles.expensesInput}
+          placeholder="Ingrese sus Gastos"
+          keyboardType="numeric"
+          placeholderTextColor={colors.textMuted}
+          value={expensesValue}
+          onChangeText={(value) => setExpensesValue(value)}
+        />
+      </View>
+
+      <View style={styles.section}>
         <AppButton
           title="Ticket Resurtido"
           type="outline"
           onPress={handlePrintResurtido}
           containerStyle={styles.button}
-          titleStyle={styles.buttonTitle}
-          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
+          icon={
+            <MaterialCommunityIcons
+              name="printer"
+              size={22}
+              color={colors.primary}
+            />
+          }
         />
 
         <AppButton
@@ -193,83 +237,150 @@ const AdminReports = () => {
           type="outline"
           onPress={handlePrintReporteVentas}
           containerStyle={styles.button}
-          titleStyle={styles.buttonTitle}
-          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
+          icon={
+            <MaterialCommunityIcons
+              name="printer"
+              size={22}
+              color={colors.primary}
+            />
+          }
         />
+
         <AppButton
           title="Reporte de Descuentos"
           type="outline"
           onPress={handlePrintReporteDescuentos}
           containerStyle={styles.button}
-          titleStyle={styles.buttonTitle}
-          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
+          icon={
+            <MaterialCommunityIcons
+              name="printer"
+              size={22}
+              color={colors.primary}
+            />
+          }
         />
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
+  },
+  scrollContent: {
+    paddingBottom: 32,
   },
   headerContainer: {
-    backgroundColor: '#4285F4',
-    height: 100,
+    backgroundColor: colors.primary,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerText: {
+    color: colors.surface,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  section: {
+    paddingHorizontal: 16,
+    marginTop: 12,
+  },
   signoutButton: {
-    backgroundColor: '#DB4437',
+    backgroundColor: colors.danger,
   },
   signoutButtonTitle: {
     fontSize: 16,
-    color: '#fff',
+    color: colors.surface,
   },
-
-
-  headerText: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
+  loadingStyle: {
+    marginVertical: 2,
   },
   salesCountText: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: 32,
+    fontWeight: '700',
+    color: colors.primary,
     textAlign: 'center',
-    marginVertical: 16,
+    marginVertical: 8,
   },
   button: {
-    borderRadius: 8,
-    borderColor: '#4285F4',
-    marginVertical: 5,
+    marginVertical: 6,
   },
-  buttonTitle: {
-    fontSize: 16,
-    color: '#4285F4',
-  },
-  tabContainer: {
+  expensesRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: '#eee',
-    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    marginHorizontal: 16,
+    marginTop: 8,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  expensesLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text,
+    marginRight: 12,
+  },
+  expensesInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.background,
   },
   authContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
-    backgroundColor: '#fff',
+    padding: 20,
+    backgroundColor: colors.background,
+  },
+  authCard: {
+    width: '100%',
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    alignItems: 'center',
+  },
+  authIcon: {
+    marginBottom: 10,
+  },
+  authTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 16,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 5,
-    width: '80%',
-    paddingHorizontal: 10,
-    marginVertical: 10,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    width: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+    marginBottom: 16,
+  },
+  authButton: {
+    width: '100%',
   },
 });
 

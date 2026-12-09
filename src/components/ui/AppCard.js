@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import colors from '../../theme/colors';
 
 const AppCard = ({ title, children, containerStyle }) => {
   return (
@@ -17,28 +18,31 @@ const AppCard = ({ title, children, containerStyle }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#e1e8ee',
-    padding: 15,
-    margin: 15,
-    marginBottom: 0,
-    elevation: 1,
-    shadowColor: 'rgba(0,0,0,0.2)',
-    shadowOffset: { height: 0, width: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 16,
+    marginHorizontal: 16,
+    marginVertical: 8,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
   },
   title: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '700',
     textAlign: 'center',
-    color: '#43484d',
-    marginBottom: 12,
+    color: colors.textMuted,
+    marginBottom: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: '#bcbbc1',
+    height: 1,
+    backgroundColor: colors.border,
     marginBottom: 12,
   },
 });

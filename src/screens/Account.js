@@ -1,9 +1,18 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { View, TextInput, Text, StyleSheet, Alert, Linking } from 'react-native';
+import {
+  View,
+  TextInput,
+  Text,
+  StyleSheet,
+  Alert,
+  Linking,
+  ScrollView,
+} from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AppButton from '../components/ui/AppButton';
 import AppCard from '../components/ui/AppCard';
+import colors from '../theme/colors';
 import { Context as AuthContext } from '../context/AuthContext';
 import { processSales } from '../services/sellerService';
 import { ProductsContext } from '../context/ProductsContext';
@@ -202,123 +211,178 @@ const AccountScreen = ({ navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={{ height: 700 }}>
-        <View style={styles.headerContainer}>
-          <Text style={styles.headerText}>Mi Cuenta</Text>
-          <Text style={styles.subheaderText}>{state.name}</Text>
-          <Text style={[styles.subheaderText, { color: '#bbb' }]}>{state.email}</Text>
-        </View>
-        <View style={styles.buttonContainer}>
-          <AppButton
-            title="Cerrar Día"
-            type="outline"
-            onPress={handleSell}
-            containerStyle={styles.button}
-            titleStyle={styles.buttonTitle}
-            icon={<MaterialCommunityIcons name="calendar-check" size={24} color="#4285F4" />}
-            iconRight
-          />
-        </View>
-        <View style={styles.headerContainer}>
-          <Text style={styles.headerText}>Mi UDV</Text>
-        </View>
-        <View style={styles.tabContainer}>
-          <Text>Gastos:</Text>
-          <TextInput
-            // style={styles.cashValueInput}
-            placeholder="Ingrese sus Gastos"
-            keyboardType='numeric'
-            placeholderTextColor="black"
-            value={expensesValue}
-            onChangeText={(value) => setExpensesValue(value)}
-          />
-        </View>
-        <AppCard title="Total de Ventas">
-          <Text style={styles.salesCountText}>{salesCount}</Text>
-        </AppCard>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={styles.headerContainer}>
+        <Text style={styles.headerText}>Mi Cuenta</Text>
+        <Text style={styles.subheaderText}>{state.name}</Text>
+        <Text style={styles.emailText}>{state.email}</Text>
+      </View>
 
+      <View style={styles.section}>
+        <AppButton
+          title="Cerrar Día"
+          type="solid"
+          onPress={handleSell}
+          containerStyle={styles.actionButton}
+          icon={
+            <MaterialCommunityIcons
+              name="calendar-check"
+              size={22}
+              color={colors.surface}
+            />
+          }
+          iconRight
+        />
+      </View>
+
+      <View style={styles.subHeaderContainer}>
+        <Text style={styles.subHeaderText}>Mi UDV</Text>
+      </View>
+
+      <View style={styles.expensesRow}>
+        <Text style={styles.expensesLabel}>Gastos ($):</Text>
+        <TextInput
+          style={styles.expensesInput}
+          placeholder="Ingrese sus Gastos"
+          keyboardType="numeric"
+          placeholderTextColor={colors.textMuted}
+          value={expensesValue}
+          onChangeText={(value) => setExpensesValue(value)}
+        />
+      </View>
+
+      <AppCard title="Ventas Pendientes">
+        <Text style={styles.salesCountText}>{salesCount}</Text>
+      </AppCard>
+
+      <View style={styles.actionsGroup}>
         <AppButton
           title="Administrar Reportes"
           type="outline"
           onPress={() => navigation.navigate('AdminReports')}
-          containerStyle={styles.button}
-          titleStyle={styles.buttonTitle}
-          icon={<MaterialCommunityIcons name="lock" size={24} color="#4285F4" />}
+          containerStyle={styles.actionButton}
+          icon={
+            <MaterialCommunityIcons
+              name="lock"
+              size={22}
+              color={colors.primary}
+            />
+          }
         />
         <AppButton
           title="Ticket Resurtido"
           type="outline"
           onPress={handlePrintResurtido}
-          containerStyle={styles.button}
-          titleStyle={styles.buttonTitle}
-          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
+          containerStyle={styles.actionButton}
+          icon={
+            <MaterialCommunityIcons
+              name="printer"
+              size={22}
+              color={colors.primary}
+            />
+          }
         />
-
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
+  },
+  scrollContent: {
+    paddingBottom: 32,
   },
   headerContainer: {
-    backgroundColor: '#4285F4',
-    height: 100,
+    backgroundColor: colors.primary,
+    paddingVertical: 22,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerText: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    color: colors.surface,
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 4,
   },
   subheaderText: {
-    color: '#fff',
+    color: colors.surface,
     fontSize: 16,
+    fontWeight: '600',
   },
-  buttonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    padding: 16,
+  emailText: {
+    color: colors.primarySubtleText,
+    fontSize: 14,
+    marginTop: 2,
   },
-  button: {
-    borderRadius: 8,
-    borderColor: '#4285F4',
-  },
-  buttonTitle: {
-    fontSize: 16,
-    color: '#4285F4',
-  },
-  signoutButton: {
-    backgroundColor: '#DB4437',
-  },
-  loadingStyle: {
-    marginVertical: 2,
-  },
-  tabContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: '#eee',
-    padding: 16,
-  },
-  tab: {
+  subHeaderContainer: {
+    backgroundColor: colors.primaryLight,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
   },
-  tabText: {
+  subHeaderText: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  section: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  actionsGroup: {
+    paddingHorizontal: 16,
     marginTop: 8,
-    fontSize: 12,
-    color: '#333',
+  },
+  actionButton: {
+    marginVertical: 6,
+  },
+  expensesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    marginHorizontal: 16,
+    marginTop: 14,
+    marginBottom: 6,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  expensesLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text,
+    marginRight: 12,
+  },
+  expensesInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.background,
   },
   salesCountText: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: 32,
+    fontWeight: '700',
+    color: colors.primary,
     textAlign: 'center',
-    marginVertical: 16,
+    marginVertical: 8,
   },
 });
 

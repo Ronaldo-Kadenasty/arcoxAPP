@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import colors from '../../theme/colors';
 
 const AppButton = ({
   title,
@@ -28,18 +29,19 @@ const AppButton = ({
       <TouchableOpacity
         onPress={onPress}
         disabled={disabled || loading}
-        activeOpacity={0.7}
+        activeOpacity={0.75}
         style={[
           styles.button,
           isOutline && styles.outlineButton,
           isClear && styles.clearButton,
           !isOutline && !isClear && styles.solidButton,
+          disabled && styles.disabledButton,
           buttonStyle,
         ]}
       >
         {loading ? (
           <ActivityIndicator
-            color={isOutline || isClear ? '#4285F4' : '#fff'}
+            color={isOutline || isClear ? colors.primary : colors.surface}
             style={loadingStyle}
           />
         ) : (
@@ -69,22 +71,25 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   button: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   solidButton: {
-    backgroundColor: '#2089dc',
+    backgroundColor: colors.primary,
   },
   outlineButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#4285F4',
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
   },
   clearButton: {
     backgroundColor: 'transparent',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
   content: {
     flexDirection: 'row',
@@ -97,13 +102,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   solidTitle: {
-    color: '#ffffff',
+    color: colors.surface,
   },
   outlineTitle: {
-    color: '#4285F4',
+    color: colors.primary,
   },
   clearTitle: {
-    color: '#2089dc',
+    color: colors.primary,
   },
   iconLeft: {
     marginRight: 8,
