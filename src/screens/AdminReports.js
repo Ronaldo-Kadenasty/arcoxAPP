@@ -5,11 +5,13 @@ import { Button, Icon, Card } from 'react-native-elements';
 import * as SQLite from 'expo-sqlite';
 import TicketService from '../services/ticketService';
 import { Context as AuthContext } from '../context/AuthContext';
+import { ProductsContext } from '../context/ProductsContext';
+import { deleteAllRecords } from '../services/sellerService'
 
 const db = SQLite.openDatabase('arcox.db');
 
 const AdminReports = () => {
-  const { state } = useContext(AuthContext);
+  const { state,signout } = useContext(AuthContext);
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [salesCount, setSalesCount] = useState([]);
@@ -18,7 +20,7 @@ const AdminReports = () => {
   const [expensesValue, setExpensesValue] = useState('');
   const [localTicketRestockUrl, setLocalTicketRestockUrl] = useState('');
   const [localTicketCutUrl, setLocalTicketCutUrl] = useState('');
-
+  const { soldProducts, addSoldProduct, removeSoldProduct, clearSoldProducts } = useContext(ProductsContext);
   useEffect(() => {
     if (authenticated) {
       fetchSalesCount();
@@ -42,9 +44,10 @@ const AdminReports = () => {
       setAuthenticated(true);
       setPassword('');
     } else {
-      Alert.alert('Contrase\u00f1a incorrecta');
+      Alert.alert('Contraseña incorrecta');
     }
   };
+
 
   const calculateTotal = () => {
     let total = 0;
@@ -65,8 +68,9 @@ const AdminReports = () => {
   };
 
   const handlePrintResurtido = () => {
-    const ticketUrl = TicketService.generateTicket('resurtido', cartItems);
-    setLocalTicketRestockUrl(ticketUrl);
+   // const ticketUrl = TicketService.generateTicket('resurtido', soldProducts);// cambia por error de sincronizacion se genera nueva funcion para obtener desde ventas directo 
+   const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
+   setLocalTicketRestockUrl(ticketUrl);
     Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
   };
 
@@ -88,7 +92,15 @@ const AdminReports = () => {
       Linking.openURL(localTicketCutUrl).catch(err => console.error('Failed to open URL:', err));
     }
   };
-
+  const signoutFunc = async () => {
+    //console.log(state)
+   
+      deleteAllRecords()
+      clearSoldProducts();
+      signout()
+      
+    
+  }
   const fetchSalesFull = async () => {
     try {
       await new Promise((resolve, reject) => {
@@ -132,7 +144,7 @@ const AdminReports = () => {
       await new Promise((resolve, reject) => {
         db.transaction((tx) => {
           tx.executeSql(
-            'SELECT * FROM sales WHERE status = 0',
+            'SELECT * FROM sales WHERE status in (0,1)   ',
             [],
             async (_, { rows }) => {
               const sales = rows._array;
@@ -153,7 +165,7 @@ const AdminReports = () => {
   const fetchSalesCount = () => {
     try {
       db.transaction((tx) => {
-        tx.executeSql('SELECT COUNT(*) AS count FROM sales WHERE status = 0', [], (_, { rows }) => {
+        tx.executeSql('SELECT COUNT(*) AS count FROM sales ', [], (_, { rows }) => {
           const { count } = rows.item(0);
           setSalesCount(count);
         });
@@ -168,7 +180,7 @@ const AdminReports = () => {
       <View style={styles.authContainer}>
         <Text style={styles.headerText}>Acceso Administrador</Text>
         <TextInput
-          placeholder="Contrase\u00f1a"
+          placeholder="Contraseña"
           secureTextEntry
           value={password}
           onChangeText={setPassword}
@@ -185,6 +197,17 @@ const AdminReports = () => {
         <View style={styles.headerContainer}>
           <Text style={styles.headerText}>Reportes</Text>
         </View>
+        <Button
+            title="Cerrar Sesión"
+            type="solid"
+            onPress={signoutFunc}
+            containerStyle={styles.button}
+            titleStyle={styles.buttonTitle}
+            icon={<Icon name="logout" type="material-community" color="#fff" />}
+            buttonStyle={styles.signoutButton}
+            loading={state.isLoading}
+            loadingStyle={styles.loadingStyle}
+          />
         <Card>
           <Card.Title>Total de Ventas</Card.Title>
           <Card.Divider />
@@ -200,22 +223,23 @@ const AdminReports = () => {
             onChangeText={(value) => setExpensesValue(value)}
           />
         </View>
-        <Button
+        {/* <Button
           title="Reimprimir"
           type="outline"
           onPress={handleSetClosedDayFalse}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
           icon={<Icon name="printer" type="material-community" color="#4285F4" />}
-        />
+        /> */}
         <Button
-          title="   Precorte"
+          title="   Ticket Resurtido"
           type="outline"
           onPress={handlePrintResurtido}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
           icon={<Icon name="printer" type="material-community" color="#3F8FFF" />}
         />
+         
         <Button
           title="   Reporte de Ventas"
           type="outline"
@@ -248,6 +272,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  signoutButton: {
+    backgroundColor: '#DB4437',
+  },
+
+
   headerText: {
     color: '#fff',
     fontSize: 24,

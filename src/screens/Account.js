@@ -159,7 +159,7 @@ const AccountScreen = ({ navigation }) => {
   }
 
   const handlePrintResurtido = () => {
-    const ticketUrl = TicketService.generateTicket('resurtido', soldProducts);
+    const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
     setLocalTicketRestockUrl(ticketUrl);
     Linking.openURL(ticketUrl)
       .catch(err => console.error("Failed to open URL:", err));
@@ -188,7 +188,7 @@ const AccountScreen = ({ navigation }) => {
   const handleRestock = async () => {
     //await printToImage(restock);
     handlePrintResurtido();
-    clearSoldProducts();
+    //clearSoldProducts();
   }
   const fetchSalesFull = async () => {
     try {
@@ -314,7 +314,7 @@ const AccountScreen = ({ navigation }) => {
             icon={<Icon name="calendar-check" type="material-community" color="#4285F4" />}
             iconRight
           />
-          <Button
+          {/* <Button
             title="Cerrar Sesión"
             type="solid"
             onPress={signoutFunc}
@@ -324,7 +324,7 @@ const AccountScreen = ({ navigation }) => {
             buttonStyle={styles.signoutButton}
             loading={state.isLoading}
             loadingStyle={styles.loadingStyle}
-          />
+          /> */}
         </View>
         <View style={styles.headerContainer}>
           <Text style={styles.headerText}>Mi UDV</Text>
@@ -353,6 +353,14 @@ const AccountScreen = ({ navigation }) => {
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
           icon={<Icon name="lock" type="material-community" color="#4285F4" />}
+        />
+         <Button
+          title="   Ticket Resurtido"
+          type="outline"
+          onPress={handlePrintResurtido}
+          containerStyle={styles.button}
+          titleStyle={styles.buttonTitle}
+          icon={<Icon name="printer" type="material-community" color="#3F8FFF" />}
         />
 
       </View>

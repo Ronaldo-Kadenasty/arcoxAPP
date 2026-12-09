@@ -1,21 +1,57 @@
 import React, { useContext, useEffect, useState, useMemo } from 'react';
-import { Text, View, Image, StyleSheet, TouchableOpacity, TextInput, FlatList, Alert } from 'react-native';
+import { Text, View,  StyleSheet, TouchableOpacity, TextInput, FlatList, Alert } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 import { CartContext } from '../context/CartContext';
 import { AntDesign } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import CachedImage from 'react-native-expo-cached-image';
+import { Image } from 'expo-image';
+import * as FileSystem from 'expo-file-system';
 
 const db = SQLite.openDatabase('arcox.db');
 
-// Memoized product item component
+// ✅ ProductItem actualizado con soporte offline
 const ProductItem = React.memo(({ item, onAddToCart, onRemoveFromCart, onQuantityChange, getQuantityInCart }) => {
+  const [imageUri, setImageUri] = useState(null);
+
+  useEffect(() => {
+    const loadImage = async () => {
+      try {
+        const dir = FileSystem.documentDirectory + 'images_products/';
+        await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+
+        const localPath = FileSystem.documentDirectory + `${item.image}`;
+        const fileInfo = await FileSystem.getInfoAsync(localPath);
+        console.log(item.image);
+        if (fileInfo.exists) {
+          // 📦 Usa la versión local si ya está descargada
+          setImageUri(localPath);
+          console.log(' cargando imagen local:');
+        } else {
+          // 🌐 Descarga y guarda copia local
+          const remoteUri = `http://distribuidoraarcox.com/${item.image}`;
+          
+          const download = await FileSystem.downloadAsync(remoteUri, localPath);
+          setImageUri(download.uri);
+        }
+      } catch (error) {
+        console.log('⚠️ Error cargando imagen local:', error);
+      }
+    };
+
+    loadImage();
+  }, [item.image]);
+
   return (
     <View style={styles.productContainer}>
       <View style={styles.container}>
-        <CachedImage
+        <Image
           style={styles.productImage}
-          source={{ uri: `http://distribuidoraarcox.com/${item.image}` }}
+          source={
+            imageUri
+              ? { uri: imageUri }
+              : require('../assets/placeholder.png') // imagen de respaldo
+          }
+          contentFit="cover"
         />
         <Text style={styles.productPrice}>$ {item.price}</Text>
       </View>
@@ -161,8 +197,8 @@ const ProductListScreen = ({ route }) => {
         data={filteredProducts}
         renderItem={renderItem}
         keyExtractor={(item) => item.id.toString()}
-        initialNumToRender={10} // Mejora el rendimiento inicial
-        maxToRenderPerBatch={10} // Optimiza el renderizado por lotes
+        initialNumToRender={30} // Mejora el rendimiento inicial
+        maxToRenderPerBatch={30} // Optimiza el renderizado por lotes
         windowSize={5} // Reduce la ventana de renderizado
       />
     </View>

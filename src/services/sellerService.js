@@ -143,7 +143,7 @@ const processSales = async (token) => {
   } catch (error) {
     console.error('Error processing sales:', error);
   }
- deleteAllRecords();
+ //deleteAllRecords();
 };
 
 
@@ -249,4 +249,4 @@ const sellProductsService = async (products, sellerId, udvId, cashr, changer, to
 
 
 
-export {sellProductsService,processSales};
+export {sellProductsService,processSales,deleteAllRecords};

@@ -1,3 +1,5 @@
+import { LOGO_BASE64 } from "../assets/logo";
+import { View, TextInput, Text, StyleSheet, Alert, Linking } from 'react-native';
 function rightAlignText(text, lineWidth) {
     const padding = Math.max(lineWidth - text.length, 0);
     return ' '.repeat(padding) + text;
@@ -30,7 +32,8 @@ const TicketService = {
     generateTicket(type, data) {
         switch (type) {
             case 'resurtido':
-                return this.generateResurtidoTicket(data);
+                return this.generateResurtidoFromSales(data);//se cambia por la nueva funcion de generado desde ventas 
+            
             case 'corte_caja':
                 return this.generateCorteCajaTicket(data);
             case 'venta':
@@ -40,11 +43,76 @@ const TicketService = {
                 return;
         }
     },
+    generateResurtidoFromSales(sales) {
+        let header ='';
+        //header= LOGO_BASE64;
+        header = header +'rawbt:'
 
+        // let header = 'rawbt:';
+        let text = "D. ARCOX   -  RESURTIDO\n";
+        let date = `Fecha:  ${new Date().toLocaleString()}`;
+        text += `${date}\n`;
+        text += "======================================\n"; // Separador
+        text += "Producto                       Cantidad\n";
+        text += "---------------------------------------\n"; // Línea bajo headers
+    
+        const maxNameLength = 55;
+    
+        // Acumulador de productos
+        const productsMap = {};
+    
+        for (let sale of sales) {
+            if (sale.status === 3) {
+                continue;
+            }
+            for (let prod of sale.products) {
+                if (!productsMap[prod.product_id]) {
+                    productsMap[prod.product_id] = {
+                        name: prod.product_name,
+                        quantity: 0
+                    };
+                }
+                productsMap[prod.product_id].quantity += prod.quantity;
+            }
+        }
+    
+        // Convertir a array
+        const productsList = Object.values(productsMap);
+    
+        // Generar impresión
+        for (let item of productsList) {
+            const name = item.name;
+            let quantity = item.quantity.toString();
+    
+            if (name.length > maxNameLength - 2) {
+                let firstLine = name.slice(0, maxNameLength - 5).padEnd(maxNameLength - 10, ' ') + quantity;
+                let remainingText = name.slice(maxNameLength - 5);
+    
+                while (remainingText.length > 0) {
+                    let nextLine = remainingText.slice(0, maxNameLength);
+                    remainingText = remainingText.slice(maxNameLength);
+                    firstLine += `\n${nextLine}`;
+                }
+    
+                text += `${firstLine}\n`;
+            } else {
+                const paddedName = name.padEnd(maxNameLength - 15, ' ');
+                text += `${paddedName}${quantity}\n`;
+            }
+        }
+    
+        text += "==================================\n"; // Separador
+    
+        let encodedText = encodeURIComponent(text);
+        let final = header + encodedText;
+    
+        return final;
+    },
 
     generateResurtidoTicket(data) {
-        let header = 'rawbt:';
-        ;
+        let header ='';
+        //header= LOGO_BASE64;
+        header = header +'\nrawbt:'
         let text = "D. ARCOX   -  RESURTIDO\n";
         let date = `Fecha:  ${new Date().toLocaleString()}`;
         text += `${date}\n`
@@ -83,7 +151,9 @@ const TicketService = {
         text += "==================================\n"; // Separador
 
 
-        let encodedText = encodeURIComponent(text);
+        let encodedText = text;
+        //let encodedText = encodeURIComponent(text);
+
         let final = header + encodedText;
 
         return final;
@@ -199,6 +269,7 @@ const TicketService = {
     generateReportTicket(seller, data, subtotal, expenses, total, totalCanceled) {
         const header = 'rawbt:';
         const lineWidth = 40;
+        const maxNameLength = 20; 
         let text = "             DISTRIBUIDORA ARCOX \n";
         text += "              Reporte de ventas\n";
         text += "=".repeat(lineWidth) + "\n";
@@ -213,35 +284,77 @@ const TicketService = {
           const isCancelled = sale.status === 3;
           const totalTxt = `${parseFloat(sale.total).toFixed(2)}`;
           const title = isCancelled
-            ? `Venta ${sale.sale_code} (CANCELADA)`
+            ? `XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n`+
+              `Venta:${sale.sale_code}(CANCELADA)XXXXXXXXXX`
+              +`\nXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX`
             : `Venta ${sale.sale_code}`;
       
           text += breakTextByWord(title, lineWidth) + "\n";
-          text += rightAlignText(`Total: ${totalTxt}`, lineWidth) + "\n";
+          
       
           sale.products.forEach((product) => {
             const name = sanitizeText(product.product_name);
             const discount = product.discount || 0;
+            const originalPrice = parseFloat(product.price+product.discount).toFixed(2);
             const quantity = product.quantity;
             const unitPrice = (product.price).toFixed(2);
             const lineTotal = (unitPrice * quantity).toFixed(2);
-            const quantityLabel = (discount > 0 ? '*' : ' ') + quantity;
+            const quantityLabel = (discount > 0 ? '*'.repeat(lineWidth) + "\n" + quantity : ' '+ quantity) ;
       
             // Línea 1: cantidad con o sin asterisco
             text += `${quantityLabel} `;
+      /*
       
-            // Línea 2: nombre completo del producto, cortado en partes si es largo
-            const wrappedName = breakTextByWord(name, lineWidth);
-            wrappedName.split('\n').forEach(line => {
-              text += `${line}\n`;
-            });
+    
+     
+
+        // Usar breakTextByWord para dividir el nombre del producto sin cortar palabras
+        let brokenName = breakTextByWord(name, maxNameLength);
+
+        const lines = brokenName.split('\n');
+        let firstLine = `${quantity.padEnd(3, ' ')}${lines[0].padEnd(maxNameLength, ' ')}`;
+        firstLine += `${price.padStart(8, ' ')}  ${total.padStart(8, ' ')}`;
+        
+        text += `${firstLine}\n`;
+
+        // Si hay más líneas, las añadimos debajo, con un indentado adecuado
+        for (let j = 1; j < lines.length; j++) {
+            text += `   ${lines[j]}\n`; // Añadir espacios al inicio de la línea para alinear las siguientes líneas
+        }
+      */
+            // // Línea 2: nombre completo del producto, cortado en partes si es largo
+            // const wrappedName = breakTextByWord(name, lineWidth);
+            // wrappedName.split('\n').forEach(line => {
+            //   text += `${line}\n`;
+            // });
       
-            // Línea 3: precio unitario y total
-            const priceLine = rightAlignText(`${unitPrice} x ${lineTotal}`, lineWidth);
-            text += priceLine + "\n";
+            // // Línea 3: precio unitario y total
+            // const priceLine = rightAlignText(`${unitPrice} x ${lineTotal}`, lineWidth);
+            // text += priceLine + "\n";
+
+            ///////////
+            const wrappedName = breakTextByWord(name, maxNameLength);
+            const lines = wrappedName.split('\n');
+            let firstLine = `${lines[0].padEnd(maxNameLength, ' ')}`;
+            firstLine += `${unitPrice.padStart(8, ' ')}  ${lineTotal.padStart(8, ' ')}`;
+            
+            text += `${firstLine}\n`;
+
+            // Si hay más líneas, las añadimos debajo, con un indentado adecuado
+            for (let j = 1; j < lines.length; j++) {
+                text += `   ${lines[j]}\n`; // Añadir espacios al inicio de la línea para alinear las siguientes líneas
+            }
+            text+= discount>0
+                    ?`Precio base ${originalPrice}\n`+
+                    '*'.repeat(lineWidth) + "\n"
+                    :``;
+            //////////////
           });
+          text += rightAlignText(`Total: ${totalTxt}`, lineWidth) + "\n";
       
-          text += "-".repeat(lineWidth) + "\n";
+          text += isCancelled
+          ? "X".repeat(lineWidth) + "\n"
+          :"-".repeat(lineWidth) + "\n"
         });
       
         text += "=".repeat(lineWidth) + "\n";
@@ -258,6 +371,7 @@ const TicketService = {
     generateReportDiscountsTicket(seller, data,subtotal, expenses, total) {
         const header = 'rawbt:';
         const lineWidth = 40;
+        let totalDesc=0;
         let text = "             DISTRIBUIDORA ARCOX \n";
         text += "           Reporte de Descuentos\n";
         text += "=".repeat(lineWidth) + "\n";
@@ -291,16 +405,17 @@ const TicketService = {
                 const wrappedName = breakTextByWord(name, lineWidth);
       
                 // Línea 1: cantidad
-                text += `${quantityLabel}\n`;
+                text += `${quantityLabel}`;
       
                 // Línea 2+: nombre completo en varias líneas
                 wrappedName.split('\n').forEach(line => {
-                  text += `${line}\n`;
+                  text += `-${line}\n`;
                 });
       
                 // Línea 3: desglose de descuento
                 text += `  ${originalPrice} - ${discount} = ${finalPrice}\n`;
-      
+                text += `  ${discount} X ${product.quantity} = ${discount*product.quantity}\n`;
+                totalDesc+=discount*product.quantity
                 // Línea 4: total
                 const totalLine = rightAlignText(`${finalPrice} x ${product.quantity} = ${totalFinal}`, lineWidth);
                 text += totalLine + "\n";
@@ -309,7 +424,8 @@ const TicketService = {
               });
           });
         }
-      
+        text += "=".repeat(lineWidth) + "\n";
+        text += rightAlignText(`Total Descuentos:  ${totalDesc.toFixed(2)}`, lineWidth) + "\n";
         text += "=".repeat(lineWidth) + "\n";
         text += "¡Gracias por su trabajo!\n";
       
