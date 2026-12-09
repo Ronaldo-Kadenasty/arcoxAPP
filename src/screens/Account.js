@@ -17,6 +17,8 @@ import { Context as AuthContext } from '../context/AuthContext';
 import { processSales } from '../services/sellerService';
 import { ProductsContext } from '../context/ProductsContext';
 import TicketService from '../services/ticketService';
+import PrinterService from '../services/printerService';
+import PrinterManagerModal from '../components/PrinterManagerModal';
 import {
   getAllProducts,
   getAllSalesParsed,
@@ -35,13 +37,25 @@ const AccountScreen = ({ navigation }) => {
   const [closedDayButton, setClosedDayButton] = useState(false);
   const [localTicketRestockUrl, setLocalTicketRestockUrl] = useState('');
   const [localTicketCutUrl, setLocalTicketCutUrl] = useState('');
+  const [showPrinterModal, setShowPrinterModal] = useState(false);
+  const [printerConfig, setPrinterConfig] = useState({
+    address: null,
+    name: null,
+    paperWidth: 58,
+    mode: 'bluetooth',
+  });
 
+  const loadPrinterConfig = async () => {
+    const cfg = await PrinterService.getConfig();
+    setPrinterConfig(cfg);
+  };
 
   useEffect(() => {
     fetchSalesCount();
     fetchSales();
     fetchSalesFull();
     loadProducts();
+    loadPrinterConfig();
   }, []);
 
   useFocusEffect(
@@ -50,6 +64,7 @@ const AccountScreen = ({ navigation }) => {
       fetchSales();
       fetchSalesFull();
       loadProducts();
+      loadPrinterConfig();
     }, [])
   );
 
@@ -128,38 +143,61 @@ const AccountScreen = ({ navigation }) => {
     }
   };
 
-  const handlePrintResurtido = () => {
+  const printViaService = async (ticketUrl) => {
+    try {
+      await PrinterService.printFromTicketUrl(ticketUrl);
+    } catch (err) {
+      console.error('Error printing ticket:', err);
+      Alert.alert(
+        'Error de impresión',
+        err.message || 'No se pudo imprimir el ticket.',
+        [
+          {
+            text: 'Configurar impresora',
+            onPress: () => setShowPrinterModal(true),
+          },
+          { text: 'Cerrar', style: 'cancel' },
+        ]
+      );
+    }
+  };
+
+  const handlePrintResurtido = async () => {
     const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
     setLocalTicketRestockUrl(ticketUrl);
-    Linking.openURL(ticketUrl)
-      .catch(err => console.error("Failed to open URL:", err));
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl)
+    //   .catch(err => console.error("Failed to open URL:", err));
   };
-  const handlePrintReporteVentas = () => {
-
-   
+  const handlePrintReporteVentas = async () => {
     const ticketUrl = TicketService.generateReportTicket(state.name, cartItems2, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue),+calculateTotalCanceled());
     setLocalTicketCutUrl(ticketUrl);
-    Linking.openURL(ticketUrl)
-      .catch(err => console.error("Failed to open URL:", err));
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl)
+    //   .catch(err => console.error("Failed to open URL:", err));
   };
-  const handlePrintReporteDescuentos= () => {
+  const handlePrintReporteDescuentos = async () => {
     const ticketUrl = TicketService.generateReportDiscountsTicket(state.name, cartItems2, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue));
     setLocalTicketCutUrl(ticketUrl);
-    Linking.openURL(ticketUrl)
-      .catch(err => console.error("Failed to open URL:", err));
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl)
+    //   .catch(err => console.error("Failed to open URL:", err));
   };
-  const handlePrintCorte = () => {
+  const handlePrintCorte = async () => {
     const ticketUrl = TicketService.generateCorteCajaTicket(state.name, cartItems, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue));
     setLocalTicketCutUrl(ticketUrl);
-    Linking.openURL(ticketUrl)
-      .catch(err => console.error("Failed to open URL:", err));
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl)
+    //   .catch(err => console.error("Failed to open URL:", err));
   };
 
   const handleRestock = async () => {
-    //await printToImage(restock);
-    handlePrintResurtido();
-    //clearSoldProducts();
-  }
+    await handlePrintResurtido();
+  };
   const fetchSalesFull = async () => {
     try {
       const parsedSales = await getAllSalesParsed();
@@ -261,6 +299,25 @@ const AccountScreen = ({ navigation }) => {
 
       <View style={styles.actionsGroup}>
         <AppButton
+          title={
+            printerConfig.mode === 'rawbt'
+              ? 'Impresora (Modo RawBT)'
+              : printerConfig.name
+              ? `Impresora: ${printerConfig.name}`
+              : 'Impresora Bluetooth'
+          }
+          type="outline"
+          onPress={() => setShowPrinterModal(true)}
+          containerStyle={styles.actionButton}
+          icon={
+            <MaterialCommunityIcons
+              name="bluetooth"
+              size={22}
+              color={colors.primary}
+            />
+          }
+        />
+        <AppButton
           title="Administrar Reportes"
           type="outline"
           onPress={() => navigation.navigate('AdminReports')}
@@ -287,6 +344,12 @@ const AccountScreen = ({ navigation }) => {
           }
         />
       </View>
+
+      <PrinterManagerModal
+        visible={showPrinterModal}
+        onClose={() => setShowPrinterModal(false)}
+        onConfigUpdated={setPrinterConfig}
+      />
     </ScrollView>
   );
 };

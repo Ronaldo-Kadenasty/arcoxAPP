@@ -33,7 +33,8 @@
         {
           "cameraPermission": "Permite que $(PRODUCT_NAME) acceda a la cámara para escanear códigos QR de clientes."
         }
-      ]
+      ],
+      "./plugins/withBluetoothClassic"
     ]
   }
 }

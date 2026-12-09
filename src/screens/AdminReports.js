@@ -14,6 +14,8 @@ import AppButton from '../components/ui/AppButton';
 import AppCard from '../components/ui/AppCard';
 import colors from '../theme/colors';
 import TicketService from '../services/ticketService';
+import PrinterService from '../services/printerService';
+import PrinterManagerModal from '../components/PrinterManagerModal';
 import { Context as AuthContext } from '../context/AuthContext';
 import { ProductsContext } from '../context/ProductsContext';
 import { deleteAllRecords } from '../services/sellerService';
@@ -33,6 +35,7 @@ const AdminReports = () => {
   const [expensesValue, setExpensesValue] = useState('');
   const [localTicketRestockUrl, setLocalTicketRestockUrl] = useState('');
   const [localTicketCutUrl, setLocalTicketCutUrl] = useState('');
+  const [showPrinterModal, setShowPrinterModal] = useState(false);
   const { soldProducts, addSoldProduct, removeSoldProduct, clearSoldProducts } = useContext(ProductsContext);
   useEffect(() => {
     if (authenticated) {
@@ -80,23 +83,47 @@ const AdminReports = () => {
     return total.toFixed(2);
   };
 
-  const handlePrintResurtido = () => {
-   // const ticketUrl = TicketService.generateTicket('resurtido', soldProducts);// cambia por error de sincronizacion se genera nueva funcion para obtener desde ventas directo 
-   const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
-   setLocalTicketRestockUrl(ticketUrl);
-    Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
+  const printViaService = async (ticketUrl) => {
+    try {
+      await PrinterService.printFromTicketUrl(ticketUrl);
+    } catch (err) {
+      console.error('Error printing report ticket:', err);
+      Alert.alert(
+        'Error de impresión',
+        err.message || 'No se pudo imprimir el reporte.',
+        [
+          {
+            text: 'Configurar impresora',
+            onPress: () => setShowPrinterModal(true),
+          },
+          { text: 'Cerrar', style: 'cancel' },
+        ]
+      );
+    }
   };
 
-  const handlePrintReporteVentas = () => {
+  const handlePrintResurtido = async () => {
+    const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
+    setLocalTicketRestockUrl(ticketUrl);
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
+  };
+
+  const handlePrintReporteVentas = async () => {
     const ticketUrl = TicketService.generateReportTicket(state.name, cartItems2, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue), +calculateTotalCanceled());
     setLocalTicketCutUrl(ticketUrl);
-    Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
   };
 
-  const handlePrintReporteDescuentos = () => {
+  const handlePrintReporteDescuentos = async () => {
     const ticketUrl = TicketService.generateReportDiscountsTicket(state.name, cartItems2, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue));
     setLocalTicketCutUrl(ticketUrl);
-    Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
+    await printViaService(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl).catch(err => console.error('Failed to open URL:', err));
   };
 
   const handleSetClosedDayFalse = () => {
@@ -260,6 +287,11 @@ const AdminReports = () => {
           }
         />
       </View>
+
+      <PrinterManagerModal
+        visible={showPrinterModal}
+        onClose={() => setShowPrinterModal(false)}
+      />
     </ScrollView>
   );
 };

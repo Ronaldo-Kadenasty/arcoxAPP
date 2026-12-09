@@ -16,7 +16,7 @@ Documento de contexto actualizado de la aplicación móvil de punto de venta y v
 | Base local | `expo-sqlite` centralizado en `src/db/database.js` | `^11.1.1` | Base `arcox.db` (operación offline-first) |
 | Imágenes | `expo-image` + caché en disco (`expo-file-system` / `imageCache.js`) | `~1.0.2` | Soporte offline para productos y categorías |
 | Red | `axios` (`src/services/api.js`) + `@react-native-community/netinfo` | `^1.2.3` | Timeout de 15 s y host centralizado |
-| Impresión | `Linking.openURL('rawbt:...')` (`src/services/ticketService.js`) | — | Tickets térmicos vía app Android **RawBT** |
+| Impresión | Bluetooth Classic nativo (`react-native-bluetooth-classic@1.60.0-rc.31` + ESC/POS en JS puro) con respaldo RawBT | — | Gestión de impresoras en `Cuenta → Impresora Bluetooth` y fallback RawBT comentado/seleccionable |
 
 ---
 
@@ -46,8 +46,10 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
 ```text
 ├── App.js                        # Providers (Auth, Cart, Products) y navegación raíz
 ├── index.js                      # registerRootComponent(App)
-├── app.json                      # Configuración Expo/EAS
+├── app.json                      # Configuración Expo/EAS (plugins expo-camera y withBluetoothClassic)
 ├── eas.json                      # Perfiles de build en la nube
+├── plugins/
+│   └── withBluetoothClassic.js   # Config Plugin: inyecta permisos Bluetooth Android 12+ en AndroidManifest.xml
 ├── src/
 │   ├── theme/
 │   │   └── colors.js             # Paleta visual unificada
@@ -64,10 +66,13 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
 │   │   └── database.js           # ÚNICO módulo que accede a expo-sqlite (arcox.db)
 │   ├── services/
 │   │   ├── api.js                # Cliente Axios, API_HOST, authHeaders y getAssetUrl
+│   │   ├── clientService.js      # Sincronización de clientes, parser QR y búsqueda rápida
+│   │   ├── escposFormatter.js    # Codificación CP850 (acentos/ñ) y comandos ESC/POS en Base64
+│   │   ├── printerService.js     # Gestión Bluetooth Classic (SPP), reconexión automática y fallback RawBT
 │   │   ├── sellerService.js      # Registro local de ventas, códigos y sincronización
 │   │   ├── sellAndUdvProductsService.js
 │   │   ├── updateUdvProductsService.js
-│   │   └── ticketService.js      # Formateo de tickets RawBT (venta, corte, reportes)
+│   │   └── ticketService.js      # Formateo de tickets (venta, corte, reportes)
 │   └── screens/
 │       ├── Signin.js             # Login
 │       ├── Categories.js         # Tab: Categorías

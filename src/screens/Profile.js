@@ -8,6 +8,8 @@ import { Context as AuthContext } from '../context/AuthContext';
 import sellAndUdvProductsService from '../services/sellAndUdvProductsService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TicketService from '../services/ticketService';
+import PrinterService from '../services/printerService';
+import PrinterManagerModal from '../components/PrinterManagerModal';
 import { getClients } from '../db/database';
 import { formatClientLabel } from '../services/clientService';
 import ClientPickerModal from '../components/ClientPickerModal';
@@ -33,6 +35,7 @@ const CartScreen = () => {
   const [clients, setClients] = useState([]);
   const [showClientPicker, setShowClientPicker] = useState(false);
   const [showQrScanner, setShowQrScanner] = useState(false);
+  const [showPrinterModal, setShowPrinterModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [discount, setDiscount] = useState(0);
   const [change, setChange] = useState('');
@@ -124,6 +127,25 @@ const CartScreen = () => {
     //console.log(response); // do something with the response
   };
 
+  const printTicketSafely = async (ticketUrl) => {
+    try {
+      await PrinterService.printFromTicketUrl(ticketUrl);
+    } catch (err) {
+      console.error('Error printing sale ticket:', err);
+      Alert.alert(
+        'Error de impresión',
+        err.message || 'No se pudo imprimir el ticket. Puedes reintentar con "Reimprimir último ticket".',
+        [
+          {
+            text: 'Configurar impresora',
+            onPress: () => setShowPrinterModal(true),
+          },
+          { text: 'Cerrar', style: 'cancel' },
+        ]
+      );
+    }
+  };
+
   const handlePrintVenta = async (sale_code) => {
     const seller = await AsyncStorage.getItem('name');
     // const route = `Ruta ${state.udvId}`;
@@ -132,19 +154,23 @@ const CartScreen = () => {
     const cashReceived = +cashValue;
     const change = +(cashValue - calculateTotal());
 
-    const ticketUrl = TicketService.generateVentaTicket(seller, route, cartItems, total, cashReceived, change,sale_code);
+    const ticketUrl = TicketService.generateVentaTicket(seller, route, cartItems, total, cashReceived, change, sale_code);
     setLastTIcket(ticketUrl);
-    Linking.openURL(ticketUrl)
-      .catch(err => console.error("Failed to open URL:", err));
+    await printTicketSafely(ticketUrl);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(ticketUrl)
+    //   .catch(err => console.error("Failed to open URL:", err));
   };
-  const handleRePrintVenta = () => {
+  const handleRePrintVenta = async () => {
     if (!lastTicket) {
       Alert.alert('Sin ticket reciente', 'Aún no hay un ticket generado en esta sesión.');
       return;
     }
 
-    Linking.openURL(lastTicket)
-      .catch(err => console.error("Failed to open URL:", err));
+    await printTicketSafely(lastTicket);
+    // Respaldo RawBT anterior:
+    // Linking.openURL(lastTicket)
+    //   .catch(err => console.error("Failed to open URL:", err));
   };
   const handleSell = async () => {
     try {
@@ -162,7 +188,7 @@ const CartScreen = () => {
       //await printToImage();
       console.log('en el carrito')
       console.log(response)
-      handlePrintVenta(response.saleResponse);
+      await handlePrintVenta(response.saleResponse);
       cartItems.forEach((item) => {
         addSoldProduct(item, item.quantity);
       });
@@ -412,6 +438,11 @@ const CartScreen = () => {
         onSelectClient={setSelectedClient}
         onClientsSynced={setClients}
         onFallbackToSearch={() => setShowClientPicker(true)}
+      />
+
+      <PrinterManagerModal
+        visible={showPrinterModal}
+        onClose={() => setShowPrinterModal(false)}
       />
     </View>
   );
