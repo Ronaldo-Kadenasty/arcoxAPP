@@ -14,8 +14,6 @@ import Carrito from './src/screens/Profile';
 import Productos from './src/screens/Products';
 import AdminReports from './src/screens/AdminReports';
 import { Provider as AuthProvider, Context as AuthContext } from './src/context/AuthContext.js';
-import { Provider } from 'react-redux';
-import store from './src/store';
 import CartProvider from './src/context/CartContext';
 import ProductsProvider from './src/context/ProductsContext';
 
@@ -146,13 +144,11 @@ function App() {
 export default () => {
   return (
     <AuthProvider>
-      <Provider store={store}>
-        <CartProvider>
-          <ProductsProvider>
-            <App />
-          </ProductsProvider>
-        </CartProvider>
-      </Provider>
+      <CartProvider>
+        <ProductsProvider>
+          <App />
+        </ProductsProvider>
+      </CartProvider>
     </AuthProvider>
   );
 };
