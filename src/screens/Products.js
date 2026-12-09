@@ -6,6 +6,7 @@ import { AntDesign } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import * as FileSystem from 'expo-file-system';
+import { getAssetUrl } from '../services/api';
 
 const db = SQLite.openDatabase('arcox.db');
 
@@ -28,7 +29,8 @@ const ProductItem = React.memo(({ item, onAddToCart, onRemoveFromCart, onQuantit
           console.log(' cargando imagen local:');
         } else {
           // 🌐 Descarga y guarda copia local
-          const remoteUri = `http://distribuidoraarcox.com/${item.image}`;
+          const remoteUri = getAssetUrl(item.image);
+          if (!remoteUri) return;
           
           const download = await FileSystem.downloadAsync(remoteUri, localPath);
           setImageUri(download.uri);

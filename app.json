@@ -1,16 +1,26 @@
 {
-  "name": "authContext",
- 
-  "extra": {
-    "eas": {
-      "projectId": "a119d10a-7b5c-4776-a98f-36c6590d27c7"
-    }
-  },
   "expo": {
-    
+    "name": "Arcox Ventas",
+    "slug": "template-with-bottom-tabs-auth-flow",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "android": {
       "package": "com.kdnsty.authcontext",
-      "permissions": ["CAMERA"]
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "extra": {
       "eas": {

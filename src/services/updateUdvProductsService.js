@@ -1,7 +1,7 @@
-import axios from 'axios';
+import api, { authHeaders } from './api';
 
 const updateUdvProductsService = async (udvId, products, token) => {
-  const url = `http://www.distribuidoraarcox.com/api/udvs/update/${udvId}`;
+  const endpoint = `/udvs/update/${udvId}`;
   
   const data = {
     id: udvId,
@@ -17,8 +17,8 @@ const updateUdvProductsService = async (udvId, products, token) => {
     console.log('UDDVSSSS');
     console.log(data);
 
-    const response = await axios.put(url, data, {
-      headers: { Authorization: `Bearer ${token}` } 
+    const response = await api.put(endpoint, data, {
+      headers: authHeaders(token),
     });
 
     console.log(response.data);

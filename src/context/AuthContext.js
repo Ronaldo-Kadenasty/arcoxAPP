@@ -1,11 +1,9 @@
 import createDataContext from './createDataContext';
-import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SQLite from 'expo-sqlite';
+import api, { authHeaders } from '../services/api';
 
 const db = SQLite.openDatabase('arcox.db');
-const CATEGORIES_API_URL = 'http://distribuidoraarcox.com/api/categories';
-const CLIENTS_API_URL = 'http://distribuidoraarcox.com/api/clients';
 
 function saveDataToDatabase(data) {
   db.transaction((tx) => {
@@ -117,10 +115,8 @@ function saveDataToDatabaseCli(data) {
 
 const fetchCategories = async (token) => {
   try {
-    const response = await axios.get(CATEGORIES_API_URL, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    const response = await api.get('/categories', {
+      headers: authHeaders(token),
     });
     saveDataToDatabaseCat(response.data.data);
   } catch (error) {
@@ -131,10 +127,8 @@ const fetchCategories = async (token) => {
 
 const fetchClients = async (token) => {
   try {
-    const response = await axios.get(CLIENTS_API_URL, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    const response = await api.get('/clients', {
+      headers: authHeaders(token),
     });
     saveDataToDatabaseCli(response.data.data);
   } catch (error) {
@@ -183,7 +177,7 @@ const signup = dispatch => {
 const signin = dispatch => {
   return async ({ email, password }) => {
     try {
-      const response = await axios.post('http://www.distribuidoraarcox.com/api/login', { email, password });
+      const response = await api.post('/login', { email, password });
       const token = response.data.data.token;
       const timestamp = new Date().getTime();
       

@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, ScrollView, Image, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
-import axios from 'axios';
 import * as SQLite from 'expo-sqlite';
 import { useNavigation } from '@react-navigation/native';
 import { Context as AuthContext } from '../context/AuthContext';
 import CachedImage from 'react-native-expo-cached-image';
 import NetInfo from '@react-native-community/netinfo';
+import api, { authHeaders, getAssetUrl } from '../services/api';
 
 const db = SQLite.openDatabase('arcox.db');
-const CATEGORIES_API_URL = 'http://distribuidoraarcox.com/api/categories';
 
 const CategoriesScreen = () => {
   const { state } = useContext(AuthContext);
@@ -39,10 +38,8 @@ const CategoriesScreen = () => {
 
   const fetchCategories = async () => {
     try {
-      const response = await axios.get(CATEGORIES_API_URL, {
-        headers: {
-          Authorization: `Bearer ${state.token}`,
-        },
+      const response = await api.get('/categories', {
+        headers: authHeaders(state.token),
       });
       setCategories(response.data.data);
 
@@ -98,7 +95,7 @@ const CategoriesScreen = () => {
       {categories.map((category) => (
         <TouchableOpacity key={category.id} style={styles.category} onPress={() => navigateToProductsByCategory(category.name)}>
           <CachedImage
-            source={{ uri: `http://distribuidoraarcox.com/${category.image}` }}
+            source={{ uri: getAssetUrl(category.image) }}
             style={styles.image}
           />
           <Text style={styles.name}>{category.name}</Text>

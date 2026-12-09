@@ -1,9 +1,8 @@
 import * as SQLite from 'expo-sqlite';
-import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import api, { authHeaders } from './api';
 
 const db = SQLite.openDatabase('arcox.db');
-const url = `http://www.distribuidoraarcox.com/api/sale`;
 
 const deleteAllRecords = () => {
   db.transaction((tx) => {
@@ -100,8 +99,8 @@ const processSales = async (token) => {
                console.log('data beforesent'+data)
                
                 try {
-                  const response = await axios.post(url, JSON.parse(data), {
-                    headers: { Authorization: `Bearer ${token}` },
+                  const response = await api.post('/sale', JSON.parse(data), {
+                    headers: authHeaders(token),
                   });
                   console.log('POST request successful:');
                   console.log('id to delete',id);
