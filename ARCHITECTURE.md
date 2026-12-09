@@ -33,11 +33,13 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
   - `development`: Dev Client (`developmentClient: true`, distribución `internal`).
   - `preview`: Distribución `internal`, Android genera **APK** instalable (`"buildType": "apk"`).
   - `production`: Build de producción (Android AAB por defecto).
-- **Comandos de build:**
+- **Comandos de build en EAS:**
   ```bash
   npx eas-cli build --platform android --profile preview
   npx eas-cli build --platform android --profile production
   ```
+- **Alternativa rápida sin cola (GitHub Actions):**
+  - Workflow manual en `.github/workflows/android-apk.yml` (*Actions → Build Android APK → Run workflow*), compila el APK en ~6–10 minutos en `ubuntu-latest` (Node 18 + JDK 11 + `expo prebuild` + `./gradlew assembleRelease`) y publica el `.apk` como artefacto descargable.
 
 ---
 
