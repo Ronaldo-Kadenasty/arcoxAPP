@@ -1,14 +1,11 @@
-import React, { useRef, useState, useContext, useEffect } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, TextInput, Modal, Pressable, FlatList, ScrollView, Alert, Keyboard, Image } from 'react-native';
+import React, { useState, useContext, useEffect } from 'react';
+import { Text, View, StyleSheet, TouchableOpacity, TextInput, Modal, FlatList, Alert, Keyboard, Linking } from 'react-native';
 import { CartContext } from '../context/CartContext';
 import { ProductsContext } from '../context/ProductsContext';
 import { Context as AuthContext } from '../context/AuthContext';
 import sellAndUdvProductsService from '../services/sellAndUdvProductsService';
-import { captureRef, ViewShot } from 'react-native-view-shot';
-import * as MediaLibrary from 'expo-media-library';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TicketService from '../services/ticketService';
-import { Linking, AppState } from 'react-native';
 import { getClients } from '../db/database';
 
 const CartScreen = () => {
@@ -25,8 +22,6 @@ const CartScreen = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [discount, setDiscount] = useState(0);
   const [change, setChange] = useState('');
-  const textRef = useRef();
-  const [capturedImage, setCapturedImage] = useState(null);
   const [maxDiscount, setMaxDiscount] = useState('');
   const [lastTicket, setLastTIcket] = useState();
   const { soldProducts, addSoldProduct, removeSoldProduct } = useContext(ProductsContext);
@@ -147,7 +142,7 @@ const CartScreen = () => {
       cartItems.forEach((item) => {
         addSoldProduct(item, item.quantity);
       });
-      setCashValue(0);
+      setCashValue('');
       clearCart();
       setShowPrinting(false);
     } catch (error) {
@@ -282,7 +277,7 @@ const CartScreen = () => {
                 style={styles.quantityInput}
 
                 keyboardType="numeric"
-                value={discount}
+                value={String(discount)}
                 onChangeText={(discount) => debouncedHandleDiscountChange(discount)}
                 onSubmitEditing={handleDiscountInputSubmit}
               //ref={discountInputRef}

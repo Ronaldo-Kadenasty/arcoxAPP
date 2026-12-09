@@ -1,7 +1,8 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { Icon } from 'react-native-elements';
+import { FontAwesome } from '@expo/vector-icons';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
-import { Input, Button } from 'react-native-elements';
+import AppInput from '../components/ui/AppInput';
+import AppButton from '../components/ui/AppButton';
 import { Context as AuthContext } from '../context/AuthContext';
 
 const Signin = ({ navigation }) => {
@@ -27,29 +28,30 @@ const Signin = ({ navigation }) => {
   return (
     <View style={styles.master}>
       <Text style={styles.header}>Arcox Ventas</Text>
-      <Input
+      <AppInput
         placeholder="Correo Electrónico"
         onChangeText={setEmail}
         value={email}
-        leftIcon={<Icon name="envelope" type="font-awesome" size={24} />}
+        keyboardType="email-address"
+        leftIcon={<FontAwesome name="envelope" size={24} color="#333" />}
       />
-      <Input
+      <AppInput
         placeholder="Contraseña"
         onChangeText={setPassword}
         value={password}
-        leftIcon={<Icon name="key" type="font-awesome" size={24} />}
+        leftIcon={<FontAwesome name="key" size={24} color="#333" />}
         rightIcon={
           <TouchableOpacity onPress={() => setHidePassword(!hidePassword)}>
-            <Icon
+            <FontAwesome
               name={hidePassword ? 'eye-slash' : 'eye'}
-              type="font-awesome"
               size={24}
+              color="#333"
             />
           </TouchableOpacity>
         }
         secureTextEntry={hidePassword}
       />
-      <Button
+      <AppButton
         title="Ingresar"
         type="clear"
         onPress={handleSignin}

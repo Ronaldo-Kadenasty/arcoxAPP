@@ -28,16 +28,41 @@ const processSales = async (token) => {
 
     for (const sale of sales) {
       const { id, data } = sale;
+      const parsedSale = JSON.parse(data);
 
       try {
-        await api.post('/sale', JSON.parse(data), {
+        // TODO: Confirmar con el backend el valor definitivo para `sales.status` en POST /api/sale.
+        // Temporalmente se envía 1 porque Laravel convierte "" a null y MySQL rechaza NULL en `status`.
+        const payload = {
+          ...parsedSale,
+          status:
+            parsedSale.status !== undefined &&
+            parsedSale.status !== null &&
+            parsedSale.status !== ''
+              ? parsedSale.status
+              : 1,
+        };
+        await api.post('/sale', payload, {
           headers: authHeaders(token),
         });
         await updateSaleStatus(id, 1);
         summary.synced += 1;
       } catch (error) {
         summary.failed += 1;
-        console.error(`POST request not successful on SELL (id ${id}):`, error);
+        const details = {
+          id,
+          url: error.config?.baseURL
+            ? `${error.config.baseURL}${error.config.url}`
+            : error.config?.url,
+          status: error.response?.status,
+          responseData: error.response?.data,
+          sale_code: parsedSale.sale_code,
+          seller_id: parsedSale.seller_id,
+          udv_id: parsedSale.udv_id,
+          productsCount: parsedSale.products?.length,
+        };
+        console.log('SELL ERROR DETAIL:', JSON.stringify(details));
+        console.error(`POST request not successful on SELL (id ${id}):`, error.message);
       }
     }
   } catch (error) {
@@ -105,6 +130,8 @@ const sellProductsService = async (
     client_id: null,
     seller_id: sellerId,
     udv_id: udvId,
+    // TODO: Confirmar con el backend el valor definitivo para `sales.status` en POST /api/sale.
+    status: 1,
     products: products.map((product) => ({
       price: product.price - (product.discount ? product.discount : 0),
       quantity: product.quantity,

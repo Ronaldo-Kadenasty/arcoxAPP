@@ -14,10 +14,7 @@
       "**/*"
     ],
     "android": {
-      "package": "com.kdnsty.authcontext",
-      "permissions": [
-        "CAMERA"
-      ]
+      "package": "com.kdnsty.authcontext"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -26,22 +23,6 @@
       "eas": {
         "projectId": "496cf1c1-9ed4-4e29-ab68-59a2c20c3f1d"
       }
-    },
-    "plugins": [
-      [
-        "expo-barcode-scanner",
-        {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access camera."
-        }
-      ],
-      [
-        "expo-media-library",
-        {
-          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos.",
-          "savePhotosPermission": "Allow $(PRODUCT_NAME) to save photos.",
-          "isAccessMediaLocationEnabled": true
-        }
-      ]
-    ]
+    }
   }
 }

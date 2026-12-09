@@ -1,14 +1,12 @@
-import React, { useRef, useContext, useEffect, useState } from 'react';
-import { View, TextInput, Text, FlatList, StyleSheet, TouchableOpacity, Alert, Image } from 'react-native';
+import React, { useContext, useEffect, useState } from 'react';
+import { View, TextInput, Text, StyleSheet, Alert, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Icon, Card } from 'react-native-elements';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import AppButton from '../components/ui/AppButton';
+import AppCard from '../components/ui/AppCard';
 import { Context as AuthContext } from '../context/AuthContext';
 import { processSales } from '../services/sellerService';
-import { captureRef, ViewShot } from 'react-native-view-shot';
-import * as MediaLibrary from 'expo-media-library';
 import { ProductsContext } from '../context/ProductsContext';
-import { updateUdvProductsService } from '../services/updateUdvProductsService';
-import { Linking, AppState } from 'react-native';
 import TicketService from '../services/ticketService';
 import {
   getAllProducts,
@@ -20,9 +18,6 @@ import {
 const AccountScreen = ({ navigation }) => {
   const { state, signout } = useContext(AuthContext);
   const [salesCount, setSalesCount] = useState([]);
-  const textRef = useRef();
-  const restock = useRef();
-  const [capturedImage, setCapturedImage] = useState(null);
   const [cartItems, setCartItems] = useState([]);
   const [cartItems2, setCartItems2] = useState([]);
   const [expensesValue, setExpensesValue] = useState('');
@@ -57,60 +52,6 @@ const AccountScreen = ({ navigation }) => {
       console.error('Error loading products:', error);
     }
   };
-
-  const printToImage = async (image) => {
-    try {
-      const uri = await captureRef(image, {
-        format: 'png',
-        quality: 1,
-      });
-      setCapturedImage(uri);
-      saveFile(uri);
-      //Alert.alert('Success', 'Printed to image successfully');
-      // Use the uri to display the printed image if needed
-      console.log(uri);
-      //saveFile(uri);
-    } catch (error) {
-      console.error('Error printing to image:', error);
-      Alert.alert('Error', 'Failed to print to image');
-    }
-  };
-
-  async function saveFile(filePath) {
-    const albumName = 'Arcox';
-
-    try {
-      const asset = await MediaLibrary.createAssetAsync(filePath);
-
-      if (asset) {
-        try {
-          let album = await MediaLibrary.getAlbumAsync(albumName);
-          if (album) {
-            await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
-          } else {
-            album = await MediaLibrary.createAlbumAsync(
-              albumName,
-              asset,
-              false
-            );
-          }
-          const assetResult = await MediaLibrary.getAssetsAsync({
-            first: 1,
-            album,
-            sortBy: MediaLibrary.SortBy.creationTime,
-          });
-          const updatedAsset = await assetResult.assets[0];
-          // Do something with updatedAsset if needed
-        } catch (e) {
-          console.error('Failed', e);
-        }
-      } else {
-        console.error('Unable to use MediaLibrary, cannot create assets');
-      }
-    } catch (e) {
-      console.error('MediaLibrary.createAssetAsync failed', e);
-    }
-  }
 
   const calculateTotal = () => {
     let total = 0;
@@ -269,26 +210,15 @@ const AccountScreen = ({ navigation }) => {
           <Text style={[styles.subheaderText, { color: '#bbb' }]}>{state.email}</Text>
         </View>
         <View style={styles.buttonContainer}>
-          <Button
+          <AppButton
             title="Cerrar Día"
             type="outline"
             onPress={handleSell}
             containerStyle={styles.button}
             titleStyle={styles.buttonTitle}
-            icon={<Icon name="calendar-check" type="material-community" color="#4285F4" />}
+            icon={<MaterialCommunityIcons name="calendar-check" size={24} color="#4285F4" />}
             iconRight
           />
-          {/* <Button
-            title="Cerrar Sesión"
-            type="solid"
-            onPress={signoutFunc}
-            containerStyle={styles.button}
-            titleStyle={styles.buttonTitle}
-            icon={<Icon name="logout" type="material-community" color="#fff" />}
-            buttonStyle={styles.signoutButton}
-            loading={state.isLoading}
-            loadingStyle={styles.loadingStyle}
-          /> */}
         </View>
         <View style={styles.headerContainer}>
           <Text style={styles.headerText}>Mi UDV</Text>
@@ -304,27 +234,25 @@ const AccountScreen = ({ navigation }) => {
             onChangeText={(value) => setExpensesValue(value)}
           />
         </View>
-        <Card>
-          <Card.Title>Total de Ventas</Card.Title>
-          <Card.Divider />
+        <AppCard title="Total de Ventas">
           <Text style={styles.salesCountText}>{salesCount}</Text>
-        </Card>
+        </AppCard>
 
-        <Button
+        <AppButton
           title="Administrar Reportes"
           type="outline"
           onPress={() => navigation.navigate('AdminReports')}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
-          icon={<Icon name="lock" type="material-community" color="#4285F4" />}
+          icon={<MaterialCommunityIcons name="lock" size={24} color="#4285F4" />}
         />
-         <Button
-          title="   Ticket Resurtido"
+        <AppButton
+          title="Ticket Resurtido"
           type="outline"
           onPress={handlePrintResurtido}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
-          icon={<Icon name="printer" type="material-community" color="#3F8FFF" />}
+          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
         />
 
       </View>

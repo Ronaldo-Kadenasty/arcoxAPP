@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Image } from 'expo-image';
 import { Context as AuthContext } from '../context/AuthContext';
-import CachedImage from 'react-native-expo-cached-image';
 import NetInfo from '@react-native-community/netinfo';
 import api, { authHeaders, getAssetUrl } from '../services/api';
 import { getCategories, replaceCategories } from '../db/database';
@@ -65,8 +65,15 @@ const CategoriesScreen = () => {
     <ScrollView contentContainerStyle={styles.container}>
       {categories.map((category) => (
         <TouchableOpacity key={category.id} style={styles.category} onPress={() => navigateToProductsByCategory(category.name)}>
-          <CachedImage
-            source={{ uri: getAssetUrl(category.image) }}
+          <Image
+            source={
+              category.image
+                ? { uri: getAssetUrl(category.image) }
+                : require('../assets/placeholder.png')
+            }
+            placeholder={require('../assets/placeholder.png')}
+            cachePolicy="disk"
+            contentFit="cover"
             style={styles.image}
           />
           <Text style={styles.name}>{category.name}</Text>

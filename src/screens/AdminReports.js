@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { View, TextInput, Text, StyleSheet, Alert, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Icon, Card } from 'react-native-elements';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import AppButton from '../components/ui/AppButton';
+import AppCard from '../components/ui/AppCard';
 import TicketService from '../services/ticketService';
 import { Context as AuthContext } from '../context/AuthContext';
 import { ProductsContext } from '../context/ProductsContext';
@@ -142,7 +144,7 @@ const AdminReports = () => {
           onChangeText={setPassword}
           style={styles.input}
         />
-        <Button title="Ingresar" onPress={authenticate} />
+        <AppButton title="Ingresar" onPress={authenticate} />
       </View>
     );
   }
@@ -153,22 +155,20 @@ const AdminReports = () => {
         <View style={styles.headerContainer}>
           <Text style={styles.headerText}>Reportes</Text>
         </View>
-        <Button
-            title="Cerrar Sesión"
-            type="solid"
-            onPress={signoutFunc}
-            containerStyle={styles.button}
-            titleStyle={styles.buttonTitle}
-            icon={<Icon name="logout" type="material-community" color="#fff" />}
-            buttonStyle={styles.signoutButton}
-            loading={state.isLoading}
-            loadingStyle={styles.loadingStyle}
-          />
-        <Card>
-          <Card.Title>Total de Ventas</Card.Title>
-          <Card.Divider />
+        <AppButton
+          title="Cerrar Sesión"
+          type="solid"
+          onPress={signoutFunc}
+          containerStyle={styles.button}
+          titleStyle={styles.signoutButtonTitle}
+          icon={<MaterialCommunityIcons name="logout" size={24} color="#fff" />}
+          buttonStyle={styles.signoutButton}
+          loading={state.isLoading}
+          loadingStyle={styles.loadingStyle}
+        />
+        <AppCard title="Total de Ventas">
           <Text style={styles.salesCountText}>{salesCount}</Text>
-        </Card>
+        </AppCard>
         <View style={styles.tabContainer}>
           <Text>Gastos:</Text>
           <TextInput
@@ -179,38 +179,30 @@ const AdminReports = () => {
             onChangeText={(value) => setExpensesValue(value)}
           />
         </View>
-        {/* <Button
-          title="Reimprimir"
-          type="outline"
-          onPress={handleSetClosedDayFalse}
-          containerStyle={styles.button}
-          titleStyle={styles.buttonTitle}
-          icon={<Icon name="printer" type="material-community" color="#4285F4" />}
-        /> */}
-        <Button
-          title="   Ticket Resurtido"
+        <AppButton
+          title="Ticket Resurtido"
           type="outline"
           onPress={handlePrintResurtido}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
-          icon={<Icon name="printer" type="material-community" color="#3F8FFF" />}
+          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
         />
-         
-        <Button
-          title="   Reporte de Ventas"
+
+        <AppButton
+          title="Reporte de Ventas"
           type="outline"
           onPress={handlePrintReporteVentas}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
-          icon={<Icon name="printer" type="material-community" color="#3F8FFF" />}
+          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
         />
-        <Button
-          title="   Reporte de Descuentos"
+        <AppButton
+          title="Reporte de Descuentos"
           type="outline"
           onPress={handlePrintReporteDescuentos}
           containerStyle={styles.button}
           titleStyle={styles.buttonTitle}
-          icon={<Icon name="printer" type="material-community" color="#3F8FFF" />}
+          icon={<MaterialCommunityIcons name="printer" size={24} color="#3F8FFF" />}
         />
       </View>
     </View>
@@ -230,6 +222,10 @@ const styles = StyleSheet.create({
   },
   signoutButton: {
     backgroundColor: '#DB4437',
+  },
+  signoutButtonTitle: {
+    fontSize: 16,
+    color: '#fff',
   },
 
 

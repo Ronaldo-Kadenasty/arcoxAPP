@@ -1,23 +1,24 @@
 import * as React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Icon } from 'react-native-elements';
+import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, View } from 'react-native';
 import Signin from './src/screens/Signin';
 import CategoriesScreen from './src/screens/Categories';
-
 import Tab3 from './src/screens/Account';
-import Sales from './src/screens/Sales'
-import BarCode from './src/screens/BarCode';
+import Sales from './src/screens/Sales';
 import Carrito from './src/screens/Profile';
 import Productos from './src/screens/Products';
 import AdminReports from './src/screens/AdminReports';
-import { Provider as AuthProvider, Context as AuthContext } from './src/context/AuthContext.js';
+import {
+  Provider as AuthProvider,
+  Context as AuthContext,
+} from './src/context/AuthContext.js';
 import CartProvider from './src/context/CartContext';
 import ProductsProvider from './src/context/ProductsContext';
 
-const AuthStack = createStackNavigator();
+const AuthStack = createNativeStackNavigator();
 function AuthFlow() {
   return (
     <AuthStack.Navigator>
@@ -45,59 +46,41 @@ function HomeFlow() {
 
           switch (route.name) {
             case 'Categorías':
-              iconName = focused
-                ? 'ios-checkbox'
-                : 'ios-checkbox-outline';
+              iconName = focused ? 'checkbox' : 'checkbox-outline';
               break;
             case 'Promociones':
-              iconName = focused
-                ? 'ios-add-circle'
-                : 'ios-add-circle-outline';
+              iconName = focused ? 'add-circle' : 'add-circle-outline';
               break;
             case 'Carrito':
-              iconName = focused
-                ? 'cart'
-                : 'cart';
+              iconName = 'cart';
               break;
             case 'Productos':
-              iconName = focused
-                ? 'ios-add-circle'
-                : 'ios-add-circle-outline';
+              iconName = focused ? 'add-circle' : 'add-circle-outline';
               break;
-            // case 'Escaner':
-            //   iconName = focused
-            //     ? 'ios-add-circle'
-            //     : 'ios-add-circle-outline';
-            //   break;
             case 'Ventas':
-              iconName = focused
-                ? 'ios-add-circle'
-                : 'ios-add-circle-outline';
+              iconName = focused ? 'add-circle' : 'add-circle-outline';
               break;
             case 'Cuenta':
-              iconName = focused
-                ? 'settings-outline'
-                : 'settings-outline';
+              iconName = 'settings-outline';
               break;
+            default:
+              iconName = 'ellipse-outline';
           }
 
-          return (
-            <Icon name={iconName} type="ionicon" size={size} color={color} />
-          );
+          return <Ionicons name={iconName} size={size} color={color} />;
         },
       })}
     >
       <Tab.Screen name="Categorías" component={CategoriesScreen} />
       <Tab.Screen name="Productos" component={Productos} />
       <Tab.Screen name="Carrito" component={Carrito} />
-      {/* <Tab.Screen name="Escaner" component={BarCode} /> */}
       <Tab.Screen name="Ventas" component={Sales} />
       <Tab.Screen name="Cuenta" component={Tab3} />
     </Tab.Navigator>
   );
 }
 
-const Stack = createStackNavigator();
+const Stack = createNativeStackNavigator();
 function App() {
   const { state, tryLocalSignin } = React.useContext(AuthContext);
 
