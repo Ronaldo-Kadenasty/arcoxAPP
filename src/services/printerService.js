@@ -1,13 +1,8 @@
-import {
-  Platform,
-  PermissionsAndroid,
-  NativeModules,
-  Linking,
-} from 'react-native';
+import { Platform, PermissionsAndroid, NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   buildEscPosBase64Chunks,
-  extractPlainTextFromTicketUrl,
+  getLineWidth,
 } from './escposFormatter';
 
 const PRINTER_CONFIG_KEY = '@arcox_printer_config';
@@ -16,7 +11,11 @@ const DEFAULT_CONFIG = {
   address: null,
   name: null,
   paperWidth: 58,
-  mode: 'bluetooth', // 'bluetooth' | 'rawbt'
+  fontSize: 'compact', // 'compact' (Font B: 42 cols en 58mm) | 'normal' (Font A: 32 cols en 58mm)
+  includeLogo: true,
+  includeQr: true,
+  qrContent: 'https://distribuidoraarcox.com',
+  qrLabel: 'Visitanos en distribuidoraarcox.com',
 };
 
 let cachedBluetoothModule = null;
@@ -58,11 +57,17 @@ const PrinterService = {
     try {
       const raw = await AsyncStorage.getItem(PRINTER_CONFIG_KEY);
       if (!raw) return { ...DEFAULT_CONFIG };
-      return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+      const parsed = JSON.parse(raw);
+      return { ...DEFAULT_CONFIG, ...parsed };
     } catch (error) {
       console.error('Error loading printer config:', error);
       return { ...DEFAULT_CONFIG };
     }
+  },
+
+  async getLineWidth() {
+    const config = await this.getConfig();
+    return getLineWidth(config.paperWidth, config.fontSize);
   },
 
   async saveConfig(partialConfig) {
@@ -133,7 +138,7 @@ const PrinterService = {
     const bt = getBluetoothModule();
     if (!bt) {
       throw new Error(
-        'Bluetooth nativo no está disponible en Expo Go. Compila un APK/Dev Client o cambia temporalmente a modo RawBT.'
+        'Bluetooth nativo no está disponible en Expo Go. Usa el APK compilado para imprimir.'
       );
     }
 
@@ -238,7 +243,6 @@ const PrinterService = {
           DELIMITER: '\n',
         });
       } catch (primaryError) {
-        // Muchas impresoras térmicas portátiles requieren socket RFCOMM inseguro
         device = await bt.connectToDevice(address, {
           CONNECTOR_TYPE: 'rfcomm',
           SECURE_SOCKET: false,
@@ -269,7 +273,11 @@ const PrinterService = {
     }
   },
 
-  async printPlainText(plainText) {
+  async printTicket(plainText, options = {}) {
+    if (!plainText) {
+      throw new Error('No hay ticket disponible para imprimir.');
+    }
+
     const config = await this.getConfig();
     if (!config.address) {
       throw new Error(
@@ -277,8 +285,18 @@ const PrinterService = {
       );
     }
 
+    const includeLogo =
+      options.includeLogo !== undefined
+        ? options.includeLogo
+        : config.includeLogo;
+    const shouldPrintQr = Boolean(options.includeQr && config.includeQr);
+
     const device = await this.connectToPrinter(config.address, config.name);
     const chunks = buildEscPosBase64Chunks(plainText, {
+      fontSize: config.fontSize,
+      includeLogo,
+      qrText: shouldPrintQr ? config.qrContent : '',
+      qrLabel: shouldPrintQr ? config.qrLabel : '',
       feedLines: 4,
       cut: true,
     });
@@ -286,51 +304,41 @@ const PrinterService = {
     for (let i = 0; i < chunks.length; i++) {
       await device.write(chunks[i], 'base64');
       if (i < chunks.length - 1) {
-        await sleep(25);
+        await sleep(30);
       }
     }
 
     return true;
   },
 
-  async printFromTicketUrl(ticketUrl) {
-    if (!ticketUrl) {
-      throw new Error('No hay ticket disponible para imprimir.');
-    }
-
-    const config = await this.getConfig();
-
-    // Respaldo seleccionable por configuración sin recompilar el APK
-    if (config.mode === 'rawbt') {
-      await Linking.openURL(ticketUrl);
-      return { mode: 'rawbt' };
-    }
-
-    const plainText = extractPlainTextFromTicketUrl(ticketUrl);
-    await this.printPlainText(plainText);
-    return { mode: 'bluetooth' };
-  },
-
   async printTestPage() {
     const config = await this.getConfig();
-    const lineWidth = config.paperWidth === 80 ? 42 : 32;
+    const lineWidth = getLineWidth(config.paperWidth, config.fontSize);
     const sep = '='.repeat(lineWidth);
+    const dash = '-'.repeat(lineWidth);
+    const ruler = '1234567890'.repeat(Math.ceil(lineWidth / 10)).slice(0, lineWidth);
+
     const text = [
       'DISTRIBUIDORA ARCOX',
       'Prueba de Impresion Bluetooth',
       sep,
       `Impresora: ${config.name || 'Desconocida'}`,
-      `MAC: ${config.address || '-'}`,
+      `Papel: ${config.paperWidth} mm (${lineWidth} cols)`,
+      `Letra: ${config.fontSize === 'compact' ? 'Compacta (Font B)' : 'Normal (Font A)'}`,
       `Fecha: ${new Date().toLocaleString()}`,
-      `Papel: ${config.paperWidth} mm`,
-      sep,
+      dash,
+      ruler,
+      dash,
       'Acentos: áéíóú ÁÉÍÓÚ ñÑ ¡¿',
       'Total prueba: $123.45',
       sep,
       'Conexion exitosa!',
     ].join('\n');
 
-    return this.printPlainText(text);
+    return this.printTicket(text, {
+      includeLogo: config.includeLogo,
+      includeQr: config.includeQr,
+    });
   },
 };
 

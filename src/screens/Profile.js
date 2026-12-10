@@ -1,5 +1,5 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, TextInput, Modal, FlatList, Alert, Keyboard, Linking } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, TextInput, Modal, FlatList, Alert, Keyboard } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { CartContext } from '../context/CartContext';
@@ -127,9 +127,9 @@ const CartScreen = () => {
     //console.log(response); // do something with the response
   };
 
-  const printTicketSafely = async (ticketUrl) => {
+  const printTicketSafely = async (ticketText) => {
     try {
-      await PrinterService.printFromTicketUrl(ticketUrl);
+      await PrinterService.printTicket(ticketText, { includeQr: true });
     } catch (err) {
       console.error('Error printing sale ticket:', err);
       Alert.alert(
@@ -148,18 +148,24 @@ const CartScreen = () => {
 
   const handlePrintVenta = async (sale_code) => {
     const seller = await AsyncStorage.getItem('name');
-    // const route = `Ruta ${state.udvId}`;
     const route = `Ruta ${await AsyncStorage.getItem('udvId')}`;
+    const lineWidth = await PrinterService.getLineWidth();
     let total = +calculateTotal();
     const cashReceived = +cashValue;
     const change = +(cashValue - calculateTotal());
 
-    const ticketUrl = TicketService.generateVentaTicket(seller, route, cartItems, total, cashReceived, change, sale_code);
-    setLastTIcket(ticketUrl);
-    await printTicketSafely(ticketUrl);
-    // Respaldo RawBT anterior:
-    // Linking.openURL(ticketUrl)
-    //   .catch(err => console.error("Failed to open URL:", err));
+    const ticketText = TicketService.generateVentaTicket(
+      seller,
+      route,
+      cartItems,
+      total,
+      cashReceived,
+      change,
+      sale_code,
+      lineWidth
+    );
+    setLastTIcket(ticketText);
+    await printTicketSafely(ticketText);
   };
   const handleRePrintVenta = async () => {
     if (!lastTicket) {
@@ -168,9 +174,6 @@ const CartScreen = () => {
     }
 
     await printTicketSafely(lastTicket);
-    // Respaldo RawBT anterior:
-    // Linking.openURL(lastTicket)
-    //   .catch(err => console.error("Failed to open URL:", err));
   };
   const handleSell = async () => {
     try {

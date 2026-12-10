@@ -16,7 +16,7 @@ Documento de contexto actualizado de la aplicación móvil de punto de venta y v
 | Base local | `expo-sqlite` centralizado en `src/db/database.js` | `^11.1.1` | Base `arcox.db` (operación offline-first) |
 | Imágenes | `expo-image` + caché en disco (`expo-file-system` / `imageCache.js`) | `~1.0.2` | Soporte offline para productos y categorías |
 | Red | `axios` (`src/services/api.js`) + `@react-native-community/netinfo` | `^1.2.3` | Timeout de 15 s y host centralizado |
-| Impresión | Bluetooth Classic nativo (`react-native-bluetooth-classic@1.60.0-rc.31` + ESC/POS en JS puro) con respaldo RawBT | — | Gestión de impresoras en `Cuenta → Impresora Bluetooth` y fallback RawBT comentado/seleccionable |
+| Impresión | Bluetooth Classic nativo (`react-native-bluetooth-classic@1.60.0-rc.31` + ESC/POS en JS puro) | — | Font B/A configurable, logo raster `GS v 0` centrado, QR nativo `GS ( k` editable/desactivable, gestión en `Cuenta → Impresora Bluetooth` |
 
 ---
 
@@ -69,8 +69,8 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
 │   ├── services/
 │   │   ├── api.js                # Cliente Axios, API_HOST, authHeaders y getAssetUrl
 │   │   ├── clientService.js      # Sincronización de clientes, parser QR y búsqueda rápida
-│   │   ├── escposFormatter.js    # Codificación CP850 (acentos/ñ) y comandos ESC/POS en Base64
-│   │   ├── printerService.js     # Gestión Bluetooth Classic (SPP), reconexión automática y fallback RawBT
+│   │   ├── escposFormatter.js    # Font B/A, CP850, logo raster GS v 0 y QR nativo GS ( k
+│   │   ├── printerService.js     # Gestión Bluetooth Classic (SPP), reconexión automática y configuración de ticket
 │   │   ├── sellerService.js      # Registro local de ventas, códigos y sincronización
 │   │   ├── sellAndUdvProductsService.js
 │   │   ├── updateUdvProductsService.js
@@ -116,7 +116,7 @@ El proyecto usa **Expo Managed Workflow**, por lo que EAS genera los proyectos n
   - Si el backend sigue usando `http://`, agregar `expo-build-properties` (`android.usesCleartextTraffic: true`) o migrar `API_HOST` a `https://`.
 - **Resuelto — `sales.status` en `POST /api/sale` (`src/services/sellerService.js`):**
   - Confirmado en la migración del backend (`enum('paid', 'pending', 'cancelled') default 'paid'`); ahora se envía `status: 'paid'` y `client_id` (`null` por defecto para venta anónima o ID del cliente identificado por QR/buscador).
-- **Pendiente — Refactor de tickets (`src/services/ticketService.js`):**
-  - Pendiente para una etapa dedicada (limpiar bloques comentados y revisar formatos de impresión).
+- **Resuelto — Tickets e impresión Bluetooth (`src/services/ticketService.js`, `escposFormatter.js`, `printerService.js`):**
+  - RawBT retirado; anchos dinámicos por tamaño de papel y fuente (Font B 42 cols / Font A 32 cols en 58 mm), logo D. Arcox centrado arriba y QR configurable al final del ticket de venta.
 - **Pendiente — Escáner de productos por código de barras:**
   - `expo-camera` ya quedó integrado para QR de clientes (`ClientQrScannerModal.js`), lo que facilita agregar después un escáner de productos sobre el mismo módulo.

@@ -5,7 +5,6 @@ import {
   Text,
   StyleSheet,
   Alert,
-  Linking,
   ScrollView,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -42,7 +41,7 @@ const AccountScreen = ({ navigation }) => {
     address: null,
     name: null,
     paperWidth: 58,
-    mode: 'bluetooth',
+    fontSize: 'compact',
   });
 
   const loadPrinterConfig = async () => {
@@ -143,9 +142,9 @@ const AccountScreen = ({ navigation }) => {
     }
   };
 
-  const printViaService = async (ticketUrl) => {
+  const printViaService = async (ticketText) => {
     try {
-      await PrinterService.printFromTicketUrl(ticketUrl);
+      await PrinterService.printTicket(ticketText, { includeQr: false });
     } catch (err) {
       console.error('Error printing ticket:', err);
       Alert.alert(
@@ -163,36 +162,50 @@ const AccountScreen = ({ navigation }) => {
   };
 
   const handlePrintResurtido = async () => {
-    const ticketUrl = TicketService.generateTicket('resurtido', cartItems2);
-    setLocalTicketRestockUrl(ticketUrl);
-    await printViaService(ticketUrl);
-    // Respaldo RawBT anterior:
-    // Linking.openURL(ticketUrl)
-    //   .catch(err => console.error("Failed to open URL:", err));
+    const lineWidth = await PrinterService.getLineWidth();
+    const ticketText = TicketService.generateTicket('resurtido', cartItems2, lineWidth);
+    setLocalTicketRestockUrl(ticketText);
+    await printViaService(ticketText);
   };
   const handlePrintReporteVentas = async () => {
-    const ticketUrl = TicketService.generateReportTicket(state.name, cartItems2, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue),+calculateTotalCanceled());
-    setLocalTicketCutUrl(ticketUrl);
-    await printViaService(ticketUrl);
-    // Respaldo RawBT anterior:
-    // Linking.openURL(ticketUrl)
-    //   .catch(err => console.error("Failed to open URL:", err));
+    const lineWidth = await PrinterService.getLineWidth();
+    const ticketText = TicketService.generateReportTicket(
+      state.name,
+      cartItems2,
+      +calculateTotal(),
+      +expensesValue,
+      +(calculateTotal() - expensesValue),
+      +calculateTotalCanceled(),
+      lineWidth
+    );
+    setLocalTicketCutUrl(ticketText);
+    await printViaService(ticketText);
   };
   const handlePrintReporteDescuentos = async () => {
-    const ticketUrl = TicketService.generateReportDiscountsTicket(state.name, cartItems2, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue));
-    setLocalTicketCutUrl(ticketUrl);
-    await printViaService(ticketUrl);
-    // Respaldo RawBT anterior:
-    // Linking.openURL(ticketUrl)
-    //   .catch(err => console.error("Failed to open URL:", err));
+    const lineWidth = await PrinterService.getLineWidth();
+    const ticketText = TicketService.generateReportDiscountsTicket(
+      state.name,
+      cartItems2,
+      +calculateTotal(),
+      +expensesValue,
+      +(calculateTotal() - expensesValue),
+      lineWidth
+    );
+    setLocalTicketCutUrl(ticketText);
+    await printViaService(ticketText);
   };
   const handlePrintCorte = async () => {
-    const ticketUrl = TicketService.generateCorteCajaTicket(state.name, cartItems, +calculateTotal(), +expensesValue, +(calculateTotal() - expensesValue));
-    setLocalTicketCutUrl(ticketUrl);
-    await printViaService(ticketUrl);
-    // Respaldo RawBT anterior:
-    // Linking.openURL(ticketUrl)
-    //   .catch(err => console.error("Failed to open URL:", err));
+    const lineWidth = await PrinterService.getLineWidth();
+    const ticketText = TicketService.generateCorteCajaTicket(
+      state.name,
+      cartItems,
+      +calculateTotal(),
+      +expensesValue,
+      +(calculateTotal() - expensesValue),
+      lineWidth
+    );
+    setLocalTicketCutUrl(ticketText);
+    await printViaService(ticketText);
   };
 
   const handleRestock = async () => {
@@ -238,13 +251,12 @@ const AccountScreen = ({ navigation }) => {
     console.log("Si cerro sesión")
   };
 
-  const handleSetClosedDayFalse = () => {
-    if (localTicketRestockUrl && localTicketCutUrl) {
-      Linking.openURL(localTicketRestockUrl)
-        .catch(err => console.error("Failed to open URL:", err));
-
-      Linking.openURL(localTicketCutUrl)
-        .catch(err => console.error("Failed to open URL:", err));
+  const handleSetClosedDayFalse = async () => {
+    if (localTicketRestockUrl) {
+      await printViaService(localTicketRestockUrl);
+    }
+    if (localTicketCutUrl) {
+      await printViaService(localTicketCutUrl);
     }
   };
 
@@ -300,9 +312,7 @@ const AccountScreen = ({ navigation }) => {
       <View style={styles.actionsGroup}>
         <AppButton
           title={
-            printerConfig.mode === 'rawbt'
-              ? 'Impresora (Modo RawBT)'
-              : printerConfig.name
+            printerConfig.name
               ? `Impresora: ${printerConfig.name}`
               : 'Impresora Bluetooth'
           }
